@@ -675,6 +675,11 @@ def UI():
             conn.rollback()
 
 
+
+    
+    
+
+
     
     # tk.Button(frame, text="View All Organizations",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
     #           command=ViewAllOrg).grid(row=0, column=1, padx=10, pady=5, sticky="ew")
@@ -709,6 +714,9 @@ def UI():
     #         display += f"{str(r[0])} | {str(r[1])} \t\t| {str(r[3])}\n"
 
     #     Window("All Organizations", display)
+
+
+    
 
     
 
