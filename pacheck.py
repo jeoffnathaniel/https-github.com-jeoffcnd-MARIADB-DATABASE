@@ -682,7 +682,7 @@ def UI():
             conn.rollback()
 
 
-    def DeleteMembership(org_id):
+    def DeleteMembership():
         while True:
             student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
             if student_num is None:
