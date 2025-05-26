@@ -24,6 +24,12 @@ def UI():
     buttonfont = "black"
     buttonclickedactive = "#FFD0F6"
 
+    def show_login_screen(root):
+        # clear root
+        for widget in root.winfo_children():
+            widget.destroy()
+        show_login_register()
+
     def show_login_register():
         for widget in root.winfo_children():
             widget.destroy()
@@ -52,12 +58,12 @@ def UI():
                 return
 
             #check for matches in member table
-            cursor.execute("SELECT org_id FROM members WHERE member_username=%s AND member_password=%s", (username, password))
+            cursor.execute("SELECT student_num FROM member WHERE member_username=%s AND member_password=%s", (username, password))
             member_result = cursor.fetchone()
 
             if member_result:
-                org_id = member_result[0]
-                launch_member_dashboard(org_id)
+                student_num = member_result[0]
+                launch_member_dashboard(student_num)
                 return
 
             #if neither found
@@ -112,10 +118,121 @@ def UI():
                     messagebox.showerror("Database Error", f"Failed to add organization: {e}")
                     conn.rollback()
 
-            tk.Button(add_window, text="Submit", command=submit).pack(pady=20)
+            tk.Button(add_window, text="Submit", font=("Arial, 12"), command=submit).pack(pady=20)
 
-        tk.Button(root, text="Login", command=login, bg=buttonbackground, fg=buttonfont).pack(pady=10)
-        tk.Button(root, text="Register Organization", command=AddOrg, bg=buttonbackground, fg=buttonfont).pack()
+        def AddMember():
+            add_window = tk.Toplevel(root)
+            add_window.title("Add Organization")
+            add_window.geometry("400x600")
+            add_window.grab_set()  # Make this window modal
+
+            #dictionary for storing text input fields
+            entries = {}  
+
+            #labels and field names
+            row = 0
+
+            #student number
+            tk.Label(add_window, text="Student Number", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            student_num_entry = tk.Entry(add_window)
+            student_num_entry.grid(row=row, column=1, pady=2)
+            entries["Student Number"] = student_num_entry
+            row += 1
+
+            #username
+            tk.Label(add_window, text="Username", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            username_entry = tk.Entry(add_window)
+            username_entry.grid(row=row, column=1, pady=2)
+            entries["Username"] = username_entry
+            row += 1
+
+            #password (hidden with *)
+            tk.Label(add_window, text="Password", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            password_entry = tk.Entry(add_window, show="*")
+            password_entry.grid(row=row, column=1, pady=2)
+            entries["Password"] = password_entry
+            row += 1
+
+            #first name
+            tk.Label(add_window, text="First Name", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            fname_entry = tk.Entry(add_window)
+            fname_entry.grid(row=row, column=1, pady=2)
+            entries["First Name"] = fname_entry
+            row += 1
+
+            #middle name (optional)
+            tk.Label(add_window, text="Middle Name (optional)", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            mname_entry = tk.Entry(add_window)
+            mname_entry.grid(row=row, column=1, pady=2)
+            entries["Middle Name (optional)"] = mname_entry
+            row += 1
+
+            #last name
+            tk.Label(add_window, text="Last Name", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            lname_entry = tk.Entry(add_window)
+            lname_entry.grid(row=row, column=1, pady=2)
+            entries["Last Name"] = lname_entry
+            row += 1
+
+            #course
+            tk.Label(add_window, text="Course", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            course_entry = tk.Entry(add_window)
+            course_entry.grid(row=row, column=1, pady=2)
+            entries["Course"] = course_entry
+            row += 1
+
+            #sex (M/F)
+            tk.Label(add_window, text="Sex (M/F)", font=("Arial, 12")).grid(row=row, column=0, sticky="e", pady=2)
+            sex_entry = tk.Entry(add_window)
+            sex_entry.grid(row=row, column=1, pady=2)
+            entries["Sex (M/F)"] = sex_entry
+            row += 1
+
+            #submit input to create member
+            def submit_member():
+                #gets the input without trailing spaces
+                data = {} #stores user input {field: input}
+                for key in entries:
+                    data[key] = entries[key].get().strip()
+
+                #make sure required fields are filled
+                required_fields = ["Student Number", "Username", "Password", "First Name", "Last Name", "Course", "Sex (M/F)"]
+                for field in required_fields:
+                    if data[field] == "":
+                        messagebox.showwarning("Missing Input", f"{field} is required.")
+                        return
+
+                #validate sex input
+                sex = data["Sex (M/F)"].upper()
+                if sex not in ["M", "F"]:
+                    messagebox.showwarning("Invalid Input", "Sex must be 'M' or 'F'.")
+                    return
+
+                #if reached here, no error, add new member
+                try:
+                    sql = """INSERT INTO MEMBER 
+                        (student_num, member_username, member_password, fname, mname, lname, course, sex) 
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
+                    cursor.execute(sql, (
+                        data["Student Number"], data["Username"], data["Password"], data["First Name"],
+                        data["Middle Name (optional)"], data["Last Name"], data["Course"], sex))
+                    conn.commit()
+                    messagebox.showinfo("Success", "Member added successfully!")
+
+                    #clear all fields
+                    for entry in entries.values():
+                        entry.delete(0, tk.END)
+
+                except mysql.connector.Error as e:
+                    messagebox.showerror("Database Error", "Failed to add member: " + str(e))
+                    conn.rollback()
+
+            #submit button
+            tk.Button(add_window, text="Submit", font=("Arial, 12"), command=submit_member).grid(row=row, column=0, columnspan=2, pady=10)
+
+        tk.Button(root, text="Login", font=("Arial, 12"), command=login, bg=buttonbackground, fg=buttonfont).pack(pady=10)
+        tk.Button(root, text="Register as Organization", font=("Arial, 12"), command=AddOrg, bg=buttonbackground, fg=buttonfont).pack(pady=5)
+        tk.Button(root, text="Register as Member", font=("Arial, 12"), command=AddMember, bg=buttonbackground, fg=buttonfont).pack(pady=5)
 
     #ORG VIEW
     def launch_org_dashboard(org_id):
@@ -124,7 +241,7 @@ def UI():
         root.configure(bg="#FAFCFF")
 
         # Sidebar and content layout
-        sidebar = tk.Frame(root, bg="#2D2D30", width=200)
+        sidebar = tk.Frame(root, bg="#FFE8FB", width=200)
         sidebar.pack(side="left", fill="y")
 
         content = tk.Frame(root, bg="#FAFCFF")
@@ -143,12 +260,6 @@ def UI():
 
         def view_all_fees(content, org_id):
             ViewAllFee(content, org_id)
-
-        def add_member(content):
-            AddMember(content)
-
-        def update_member(content, org_id):
-            UpdateMember(content, org_id)
 
         def add_fee(content, org_id):
             AddFee(content, org_id)
@@ -175,26 +286,64 @@ def UI():
         # add all buttons
         add_sidebar_button("View All Members", view_all_members, content, org_id)
         add_sidebar_button("View All Fees", view_all_fees, content, org_id)
-        add_sidebar_button("Add Member", add_member, content)
-        add_sidebar_button("Update Member", update_member, content, org_id)
-        # add_sidebar_button("Delete Member", delete_member)
         add_sidebar_button("Add Fee", add_fee, content, org_id)
         add_sidebar_button("Delete Fee", delete_fee, content, org_id)
         add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
         add_sidebar_button("Add Membership Record", add_membership, content, org_id)
         add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
 
+        def logout():
+            for widget in root.winfo_children():
+                widget.destroy()
+            show_login_screen(root)
+
+        tk.Button(sidebar, text="Logout", font=("Arial", 11), bg="#FFCCCC", fg="black",
+                activebackground="#FF9999", relief="flat",
+                command=logout).pack(side="bottom", fill="x", padx=10, pady=10)
+
+
         #default view
         load_content(view_all_members, content, org_id)
 
 
     #MEMBER VIEW
-    def launch_member_dashboard(org_id):
-        # clear UI
+    def launch_member_dashboard(student_num):
         for widget in root.winfo_children():
             widget.destroy()
-        tk.Label(root, text=f"Member Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
-        # put the buttons for viewing member-specific information here
+        root.configure(bg="#FAFCFF")
+
+        # sidebar and content layout
+        sidebar = tk.Frame(root, bg="#FFE8FB", width=200)
+        sidebar.pack(side="left", fill="y")
+
+        content = tk.Frame(root, bg="#FAFCFF")
+        content.pack(side="right", fill="both", expand=True)
+
+        def update_member(content, student_num):
+            UpdateMember(content, student_num)
+
+        #clear and load content into right panel
+        def load_content(view_func, *args):
+            for widget in content.winfo_children():
+                widget.destroy()
+            tk.Label(root, text=f"Member Dashboard - {student_num}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
+            view_func(*args)
+
+        def add_sidebar_button(text, func, *args):
+            tk.Button(sidebar, text=text, font=("Arial", 11), bg=buttonbackground, fg=buttonfont,
+                    activebackground=buttonclickedactive, relief="flat", anchor="w",
+                    command=lambda: load_content(func, *args)).pack(fill="x", padx=10, pady=2)
+
+        add_sidebar_button("Update Member", update_member, content, student_num)
+
+        def logout():
+            for widget in root.winfo_children():
+                widget.destroy()
+            show_login_screen(root)
+
+        tk.Button(sidebar, text="Logout", font=("Arial", 11), bg="#FFCCCC", fg="black",
+                activebackground="#FF9999", relief="flat",
+                command=logout).pack(side="bottom", fill="x", padx=10, pady=10)
 
     # show login/register at start
     show_login_register()
@@ -290,117 +439,6 @@ def UI():
         text_widget.configure(state='disabled', font=('Courier New', 10))
         text_widget.pack(fill='both', expand=True)
 
-
-    def AddMember(content_frame):
-        #clear UI
-        for widget in content_frame.winfo_children():
-            widget.destroy()
-
-        #dictionary for storing text input fields
-        entries = {}  
-
-        #labels and field names
-        row = 0
-
-        #student number
-        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
-        student_num_entry = tk.Entry(content_frame)
-        student_num_entry.grid(row=row, column=1, pady=2)
-        entries["Student Number"] = student_num_entry
-        row += 1
-
-        #username
-        tk.Label(content_frame, text="Username").grid(row=row, column=0, sticky="e", pady=2)
-        username_entry = tk.Entry(content_frame)
-        username_entry.grid(row=row, column=1, pady=2)
-        entries["Username"] = username_entry
-        row += 1
-
-        #password (hidden with *)
-        tk.Label(content_frame, text="Password").grid(row=row, column=0, sticky="e", pady=2)
-        password_entry = tk.Entry(content_frame, show="*")
-        password_entry.grid(row=row, column=1, pady=2)
-        entries["Password"] = password_entry
-        row += 1
-
-        #first name
-        tk.Label(content_frame, text="First Name").grid(row=row, column=0, sticky="e", pady=2)
-        fname_entry = tk.Entry(content_frame)
-        fname_entry.grid(row=row, column=1, pady=2)
-        entries["First Name"] = fname_entry
-        row += 1
-
-        #middle name (optional)
-        tk.Label(content_frame, text="Middle Name (optional)").grid(row=row, column=0, sticky="e", pady=2)
-        mname_entry = tk.Entry(content_frame)
-        mname_entry.grid(row=row, column=1, pady=2)
-        entries["Middle Name (optional)"] = mname_entry
-        row += 1
-
-        #last name
-        tk.Label(content_frame, text="Last Name").grid(row=row, column=0, sticky="e", pady=2)
-        lname_entry = tk.Entry(content_frame)
-        lname_entry.grid(row=row, column=1, pady=2)
-        entries["Last Name"] = lname_entry
-        row += 1
-
-        #course
-        tk.Label(content_frame, text="Course").grid(row=row, column=0, sticky="e", pady=2)
-        course_entry = tk.Entry(content_frame)
-        course_entry.grid(row=row, column=1, pady=2)
-        entries["Course"] = course_entry
-        row += 1
-
-        #sex (M/F)
-        tk.Label(content_frame, text="Sex (M/F)").grid(row=row, column=0, sticky="e", pady=2)
-        sex_entry = tk.Entry(content_frame)
-        sex_entry.grid(row=row, column=1, pady=2)
-        entries["Sex (M/F)"] = sex_entry
-        row += 1
-
-        #submit input to create member
-        def submit_member():
-            #gets the input without trailing spaces
-            data = {} #stores user input {field: input}
-            for key in entries:
-                data[key] = entries[key].get().strip()
-
-            #make sure required fields are filled
-            required_fields = ["Student Number", "Username", "Password", "First Name", "Last Name", "Course", "Sex (M/F)"]
-            for field in required_fields:
-                if data[field] == "":
-                    messagebox.showwarning("Missing Input", f"{field} is required.")
-                    return
-
-            #validate sex input
-            sex = data["Sex (M/F)"].upper()
-            if sex not in ["M", "F"]:
-                messagebox.showwarning("Invalid Input", "Sex must be 'M' or 'F'.")
-                return
-
-            #if reached here, no error, add new member
-            try:
-                sql = """INSERT INTO MEMBER 
-                    (student_num, member_username, member_password, fname, mname, lname, course, sex) 
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
-                cursor.execute(sql, (
-                    data["Student Number"], data["Username"], data["Password"], data["First Name"],
-                    data["Middle Name (optional)"], data["Last Name"], data["Course"], sex))
-                conn.commit()
-                messagebox.showinfo("Success", "Member added successfully!")
-
-                #clear all fields
-                for entry in entries.values():
-                    entry.delete(0, tk.END)
-
-            except mysql.connector.Error as e:
-                messagebox.showerror("Database Error", "Failed to add member: " + str(e))
-                conn.rollback()
-
-        #submit button
-        tk.Button(content_frame, text="Submit", command=submit_member).grid(row=row, column=0, columnspan=2, pady=10)
-
-
     def DeleteFee(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
@@ -467,88 +505,7 @@ def UI():
         #     messagebox.showerror("Error", f"Failed to delete organization: {e}")
         #     conn.rollback()
 
-    
-    def UpdateMember(content_frame, org_id): 
-        # clear UI
-        for widget in content_frame.winfo_children():
-            widget.destroy()
-
-        # ask user for the student number they want to update
-        tk.Label(content_frame, text="Enter Student Number to Update:").grid(row=0, column=0, pady=5)
-        student_entry = tk.Entry(content_frame)
-        student_entry.grid(row=0, column=1, pady=5)
-
-        # function to fetch member details
-        def fetch_member():
-            student_num = student_entry.get().strip()
-            if student_num == "":
-                messagebox.showwarning("Input Error", "Student Number is required.")
-                return
-            
-            # check if this student belongs to the current org
-            cursor.execute("""
-                SELECT M.* FROM MEMBER M 
-                JOIN SERVES S ON M.student_num = S.student_num 
-                WHERE M.student_num = %s AND S.org_id = %s
-            """, (student_num, org_id))
-            member = cursor.fetchone()
-
-            if member is None:
-                messagebox.showerror("Not Found", "Member not found or does not belong to your organization.")
-                return
-
-            # show editable form
-            labels = [
-                "Username", "Password", "First Name",
-                "Middle Name", "Last Name", "Course", "Sex (M/F)"
-            ]
-            entries = {}
-
-            row = 2  # start adding form fields below the student number input
-            for label in labels:
-                tk.Label(content_frame, text=label).grid(row=row, column=0, pady=2)
-                entry = tk.Entry(content_frame, show="*" if "Password" in label else None)
-                entry.insert(0, member[row - 1])  # fill input with existing data (skip student_num which is index 0)
-                entry.grid(row=row, column=1, pady=2)
-                entries[label] = entry
-                row += 1
-
-            # function to save the updated data
-            def submit_update():
-                # get data from the input fields
-                data = {}
-                for key in entries:
-                    data[key] = entries[key].get().strip()
-                
-                # validate sex input
-                sex = data["Sex (M/F)"].upper()
-                if sex not in ["M", "F"]:
-                    messagebox.showwarning("Input Error", "Sex must be M or F.")
-                    return
-
-                try:
-                    # update the member details in the database
-                    cursor.execute("""
-                        UPDATE MEMBER 
-                        SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
-                        WHERE student_num=%s
-                    """, (
-                        data["Username"], data["Password"], data["First Name"], data["Middle Name"],
-                        data["Last Name"], data["Course"], sex, student_num
-                    ))
-                    conn.commit()
-                    messagebox.showinfo("Success", "Member updated successfully.")
-                except mysql.connector.Error as e:
-                    messagebox.showerror("Error", f"Update failed: {e}")
-                    conn.rollback()
-
-            # button to confirm and save the updates
-            tk.Button(content_frame, text="Update", command=submit_update).grid(row=row, column=0, columnspan=2, pady=10)
-
-        # button to fetch member details using the student number
-        tk.Button(content_frame, text="Fetch Member", command=fetch_member).grid(row=1, column=0, columnspan=2, pady=10)
-
-
+ 
 
     def ValidateDate(date_text):
         try:
@@ -676,7 +633,7 @@ def UI():
                 conn.rollback()
 
         #button to confirm and add fee
-        tk.Button(content_frame, text="Submit", command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Submit", font=("Arial, 12"), command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
 
     def AddMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
@@ -766,9 +723,7 @@ def UI():
                 messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Submit", command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
-
-
+        tk.Button(content_frame, text="Submit", font=("Arial, 12"), command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
 
     def DeleteMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
@@ -802,44 +757,81 @@ def UI():
 
         tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
+    #function for editing membership record, ask for member student num, fetch the modify
+    def UpdateMembership(content_frame, org_id):
+        pass   
+
+    #for changing member information
+    def UpdateMember(content_frame, student_num): 
+        # clear UI
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        # fetch member details based on their own student number
+        cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
+        member = cursor.fetchone()
+
+        if member is None:
+            messagebox.showerror("Not Found", "Your member record was not found.")
+            return
+
+        # show editable form
+        labels = [
+            "Username", "Password", "First Name",
+            "Middle Name", "Last Name", "Course", "Sex (M/F)"
+        ]
+        entries = {}
+
+        row = 0
+        for label in labels:
+            tk.Label(content_frame, text=label).grid(row=row, column=0, pady=2)
+            entry = tk.Entry(content_frame, show="*" if "Password" in label else None)
+            entry.insert(0, member[row + 1])  # offset by 1 because member[0] is student_num
+            entry.grid(row=row, column=1, pady=2)
+            entries[label] = entry
+            row += 1
+
+        # function to save updated data
+        def submit_update():
+            data = {}
+            for key in entries:
+                data[key] = entries[key].get().strip()
+
+            sex = data["Sex (M/F)"].upper()
+            if sex not in ["M", "F"]:
+                messagebox.showwarning("Input Error", "Sex must be M or F.")
+                return
+
+            try:
+                cursor.execute("""
+                    UPDATE MEMBER 
+                    SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
+                    WHERE student_num=%s
+                """, (
+                    data["Username"], data["Password"], data["First Name"], data["Middle Name"],
+                    data["Last Name"], data["Course"], sex, student_num
+                ))
+                conn.commit()
+                messagebox.showinfo("Success", "Your information was updated successfully.")
+            except mysql.connector.Error as e:
+                messagebox.showerror("Error", f"Update failed: {e}")
+                conn.rollback()
+
+        tk.Button(content_frame, text="Update", command=submit_update).grid(row=row, column=0, columnspan=2, pady=10)
+    #to view all fees of current user
+    def ViewMyFees(content_frame, student_num):
+        pass
+    #to view all roles of current user
+    def ViewMyRoles(content_frame, student_num):
+        pass
 
 
-    
-    # tk.Button(frame, text="View All Organizations",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-    #           command=ViewAllOrg).grid(row=0, column=1, padx=10, pady=5, sticky="ew")
-
-    # # tk.Button(frame, text="Add Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-    # #           command=AddOrg).grid(row=1, column=1, padx=10, pady=5, sticky="ew")
-
-    # tk.Button(frame, text="Delete Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-    #           command=DeleteOrg).grid(row=2, column=1, padx=10, pady=5, sticky="ew")
-
-    
-    # tk.Button(frame, text="View All Fees",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-    #           command=ViewAllFee).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
-
-    
+    #=================TO DO=====================
+    #create function for exec members for viewing only
+    #all the reports generated (as asked in the specs) should have a button
+   
         
-    # def ViewAllOrg():
-    #     cursor.execute("SELECT * FROM ORGANIZATION")
-    #     rows = cursor.fetchall()
-    #     if not rows:
-    #         messagebox.showinfo("Organizations", "No organizations found.")
-    #         return
-    #     display = ""
 
-    #     # Define header with proper spacing
-    #     header = f"{'Org ID'} | {'Username'} \t\t| {'Name'}\n"
-    #     display += header
-    #     display += "-" * (len(header) - 1) + "\n"
-
-    #     for r in rows:
-            
-    #         display += f"{str(r[0])} | {str(r[1])} \t\t| {str(r[3])}\n"
-
-    #     Window("All Organizations", display)
-
-    
 
     root.mainloop()
 
