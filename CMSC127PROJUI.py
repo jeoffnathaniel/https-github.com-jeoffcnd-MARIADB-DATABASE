@@ -18,22 +18,152 @@ def UI():
     root = tk.Tk()
     root.title("Membership Management System")
     root.geometry("750x600")
-    root.configure(bg="#FAFCFF") 
+    root.configure(bg="#FAFCFF")
 
-    frame = tk.Frame(root, bg="#FAFCFF")
-    frame.pack(pady=30)
-
-    
-    buttonbackground = "#117A65" 
+    buttonbackground = "#A8D0FF"
     buttonfont = "black"
-    buttonclickedactive = "#148F77"
-    labelfont = "gray"
+    buttonclickedactive = "#FFD0F6"
 
-    
-    titleLabel = tk.Label(root, text="Welcome to Membership Management System",  bg="#FAFCFF", fg="black", font=('Arial', 18))
-    titleLabel.pack(pady=10)
+    def show_login_register():
+        for widget in root.winfo_children():
+            widget.destroy()
 
-    
+        tk.Label(root, text="Welcome to Membership System", bg="#FAFCFF", fg="black", font=("Arial", 18)).pack(pady=50)
+
+        tk.Label(root, text="Username", bg="#FAFCFF", fg="black", font=("Arial", 12)).pack()
+        entry_user = tk.Entry(root)
+        entry_user.pack()
+
+        tk.Label(root, text="Password", bg="#FAFCFF", fg="black", font=("Arial", 12)).pack()
+        entry_pass = tk.Entry(root, show='*')
+        entry_pass.pack()
+
+        def login():
+            username = entry_user.get()
+            password = entry_pass.get()
+
+            #check for matches in organization table
+            cursor.execute("SELECT org_id FROM organization WHERE org_username=%s AND org_password=%s", (username, password))
+            org_result = cursor.fetchone()
+
+            if org_result:
+                org_id = org_result[0]
+                launch_org_dashboard(org_id)
+                return
+
+            #check for matches in member table
+            cursor.execute("SELECT org_id FROM members WHERE member_username=%s AND member_password=%s", (username, password))
+            member_result = cursor.fetchone()
+
+            if member_result:
+                org_id = member_result[0]
+                launch_member_dashboard(org_id)
+                return
+
+            #if neither found
+            messagebox.showerror("Login Failed", "Invalid credentials.")
+
+
+        #add org to be called in registration
+        def AddOrg():
+            add_window = tk.Toplevel(root)
+            add_window.title("Add Organization")
+            add_window.geometry("300x300")
+            add_window.grab_set()  # Make this window modal
+
+            tk.Label(add_window, text="Organization ID", font=("Arial", 12)).pack(pady=5)
+            entry_org_id = tk.Entry(add_window)
+            entry_org_id.pack()
+
+            tk.Label(add_window, text="Organization Username", font=("Arial", 12)).pack(pady=5)
+            entry_username = tk.Entry(add_window)
+            entry_username.pack()
+
+            tk.Label(add_window, text="Password", font=("Arial", 12)).pack(pady=5)
+            entry_password = tk.Entry(add_window, show="*")
+            entry_password.pack()
+
+            tk.Label(add_window, text="Organization Name", font=("Arial", 12)).pack(pady=5)
+            entry_org_name = tk.Entry(add_window)
+            entry_org_name.pack()
+
+            def submit():
+                org_id = entry_org_id.get().strip()
+                username = entry_username.get().strip()
+                password = entry_password.get().strip()
+                org_name = entry_org_name.get().strip()
+
+                if not org_id or not username or not password or not org_name:
+                    messagebox.showwarning("Missing Input", "All fields are required.")
+                    return
+
+                try:
+                    cursor.execute(
+                        "INSERT INTO organization (org_id, org_name, username, password) VALUES (%s, %s, %s, %s)",
+                        (org_id, org_name, username, password)
+                    )
+                    conn.commit()
+                    messagebox.showinfo("Success", "Organization added successfully!")
+                    add_window.destroy()  # close the window after success
+                except mysql.connector.IntegrityError:
+                    messagebox.showerror("Error", "Organization ID or Username already exists.")
+                    conn.rollback()
+                except mysql.connector.Error as e:
+                    messagebox.showerror("Database Error", f"Failed to add organization: {e}")
+                    conn.rollback()
+
+            tk.Button(add_window, text="Submit", command=submit).pack(pady=20)
+
+        tk.Button(root, text="Login", command=login, bg=buttonbackground, fg=buttonfont).pack(pady=10)
+        tk.Button(root, text="Register Organization", command=AddOrg, bg=buttonbackground, fg=buttonfont).pack()
+
+    #ORG VIEW
+    def launch_org_dashboard(org_id):
+        for widget in root.winfo_children():
+            widget.destroy()
+        tk.Label(root, text=f"Organization Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
+        frame = tk.Frame(root, bg="#FAFCFF")
+        frame.pack(pady=30)
+
+        tk.Button(frame, text="View All Members",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+              command=ViewAllMembers).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Add Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=AddMember).grid(row=1, column=0, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Update Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=UpdateMember).grid(row=2, column=0, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Delete Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=DeleteMember).grid(row=3, column=0, padx=10, pady=5, sticky="ew")
+        
+        tk.Button(frame, text="Add Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+              command=AddFee).grid(row=1, column=2, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Delete Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=DeleteFee).grid(row=2, column=2, padx=10, pady=5, sticky="ew")
+        
+        tk.Button(frame, text="View All Memberships",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+              command=ViewAllServes).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Add Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=AddMembership).grid(row=1, column=3, padx=10, pady=5, sticky="ew")
+
+        tk.Button(frame, text="Delete Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+                command=DeleteMembership).grid(row=2, column=3, padx=10, pady=5, sticky="ew")
+
+
+    #MEMBER VIEW
+    def launch_member_dashboard(org_id):
+        #clear UI
+        for widget in root.winfo_children():
+            widget.destroy()
+        tk.Label(root, text=f"Member Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
+        #put the buttons for viewing member-specific information here
+
+    # show login/register at start
+    show_login_register()
+
     def Window(title, text):
         win = tk.Toplevel(root)
         win.title(title)
@@ -49,8 +179,8 @@ def UI():
                                bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive)
         btn_close.pack(pady=10, ipadx=10, ipady=5)
 
-    
-    def ViewAllMembers():
+    #modify to show only for specific org
+    def ViewAllMembers(org_id):
         cursor.execute("SELECT * FROM MEMBER")
         rows = cursor.fetchall()
         if not rows:
@@ -67,27 +197,8 @@ def UI():
 
         Window("All Members", display)
 
-    
-    def ViewAllOrg():
-        cursor.execute("SELECT * FROM ORGANIZATION")
-        rows = cursor.fetchall()
-        if not rows:
-            messagebox.showinfo("Organizations", "No organizations found.")
-            return
-        display = ""
 
-        # Define header with proper spacing
-        header = f"{'Org ID'} | {'Username'} \t\t| {'Name'}\n"
-        display += header
-        display += "-" * (len(header) - 1) + "\n"
-
-        for r in rows:
-            
-            display += f"{str(r[0])} | {str(r[1])} \t\t| {str(r[3])}\n"
-
-        Window("All Organizations", display)
-
-    
+    #modify to show only for specific org
     def ViewAllFee():
         cursor.execute("SELECT * FROM FEE")
         rows = cursor.fetchall()
@@ -106,7 +217,7 @@ def UI():
 
         Window("All Fees", display)
 
-    
+    #modify to show only for specific org
     def ViewAllServes():
         cursor.execute("SELECT * FROM SERVES")
         rows = cursor.fetchall()
@@ -124,6 +235,7 @@ def UI():
             display += f"{str(r[0])} | {str(r[1])} \t\t\t| {str(r[2])} | {str(r[3])} | {str(r[4])} | {str(r[5])} | {str(r[6])}\n"
 
         Window("All Membership Records", display)
+
 
     def AddMember():
         while True:
@@ -200,10 +312,8 @@ def UI():
         except mysql.connector.Error as e:
             messagebox.showerror("Error", "Failed to add member: " + str(e))
             conn.rollback()
+  
 
-
-
-    
     def UpdateMember():
         while True:
             student_num = simpledialog.askstring("Input", "Student Number of member to update:", parent=root)
@@ -334,51 +444,10 @@ def UI():
             conn.rollback()
 
 
-    def AddOrg():
-        while True:
-            org_id = simpledialog.askstring("Input", "Organization ID:", parent=root)
-            if org_id is None:
-                return
-            if org_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
-
-        while True:
-            username = simpledialog.askstring("Input", "Organization Username:", parent=root)
-            if username is None:
-                return
-            if username != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization Username to proceed.")
-
-        while True:
-            password = simpledialog.askstring("Input", "Password:", show="*", parent=root)
-            if password is None:
-                return
-            if password != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Password to proceed.")
-
-        while True:
-            org_name = simpledialog.askstring("Input", "Organization Name:", parent=root)
-            if org_name is None:
-                return
-            if org_name != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization Name to proceed.")
-
-        try:
-            sql = """INSERT INTO ORGANIZATION (org_id, org_username, org_password, org_name)
-                    VALUES (%s, %s, %s, %s)"""
-            cursor.execute(sql, (org_id, username, password, org_name))
-            conn.commit()
-            messagebox.showinfo("Success", "Organization added successfully!")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to add organization: {e}")
-            conn.rollback()
+   
 
 
-    def DeleteOrg():
+    # def DeleteOrg():
         while True:
             org_id = simpledialog.askstring("Input", "Organization ID to delete:", parent=root)
             if org_id is None:
@@ -409,6 +478,7 @@ def UI():
             return True
         except ValueError:
             return False
+
 
     def AddFee():
         while True:
@@ -476,6 +546,7 @@ def UI():
         except mysql.connector.Error as e:
             messagebox.showerror("Error", f"Failed to add fee: {e}")
             conn.rollback()
+
 
     def DeleteFee():
         while True:
@@ -570,6 +641,7 @@ def UI():
             messagebox.showerror("Error", f"Failed to add membership record: {e}")
             conn.rollback()
 
+
     def DeleteMembership():
         while True:
             student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
@@ -603,48 +675,42 @@ def UI():
             conn.rollback()
 
 
-    tk.Button(frame, text="View All Members",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllMembers).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+    
+    # tk.Button(frame, text="View All Organizations",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+    #           command=ViewAllOrg).grid(row=0, column=1, padx=10, pady=5, sticky="ew")
 
-    tk.Button(frame, text="Add Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=AddMember).grid(row=1, column=0, padx=10, pady=5, sticky="ew")
+    # # tk.Button(frame, text="Add Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+    # #           command=AddOrg).grid(row=1, column=1, padx=10, pady=5, sticky="ew")
 
-    tk.Button(frame, text="Update Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=UpdateMember).grid(row=2, column=0, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Delete Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=DeleteMember).grid(row=3, column=0, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="View All Organizations",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllOrg).grid(row=0, column=1, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Add Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=AddOrg).grid(row=1, column=1, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Delete Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=DeleteOrg).grid(row=2, column=1, padx=10, pady=5, sticky="ew")
+    # tk.Button(frame, text="Delete Organization",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+    #           command=DeleteOrg).grid(row=2, column=1, padx=10, pady=5, sticky="ew")
 
     
-    tk.Button(frame, text="View All Fees",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllFee).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Add Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=AddFee).grid(row=1, column=2, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Delete Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=DeleteFee).grid(row=2, column=2, padx=10, pady=5, sticky="ew")
+    # tk.Button(frame, text="View All Fees",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
+    #           command=ViewAllFee).grid(row=0, column=2, padx=10, pady=5, sticky="ew")
 
     
-    tk.Button(frame, text="View All Memberships",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllServes).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
+        
+    # def ViewAllOrg():
+    #     cursor.execute("SELECT * FROM ORGANIZATION")
+    #     rows = cursor.fetchall()
+    #     if not rows:
+    #         messagebox.showinfo("Organizations", "No organizations found.")
+    #         return
+    #     display = ""
+
+    #     # Define header with proper spacing
+    #     header = f"{'Org ID'} | {'Username'} \t\t| {'Name'}\n"
+    #     display += header
+    #     display += "-" * (len(header) - 1) + "\n"
+
+    #     for r in rows:
+            
+    #         display += f"{str(r[0])} | {str(r[1])} \t\t| {str(r[3])}\n"
+
+    #     Window("All Organizations", display)
 
     
-
-    tk.Button(frame, text="Add Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=AddMembership).grid(row=1, column=3, padx=10, pady=5, sticky="ew")
-
-    tk.Button(frame, text="Delete Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=DeleteMembership).grid(row=2, column=3, padx=10, pady=5, sticky="ew")
 
     root.mainloop()
 
