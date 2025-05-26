@@ -17,7 +17,7 @@ cursor = conn.cursor()
 def UI():
     root = tk.Tk()
     root.title("Membership Management System")
-    root.geometry("750x600")
+    root.geometry("1080x720")
     root.configure(bg="#FAFCFF")
 
     buttonbackground = "#A8D0FF"
@@ -121,357 +121,435 @@ def UI():
     def launch_org_dashboard(org_id):
         for widget in root.winfo_children():
             widget.destroy()
-        tk.Label(root, text=f"Organization Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
-        frame = tk.Frame(root, bg="#FAFCFF")
-        frame.pack(pady=30)
+        root.configure(bg="#FAFCFF")
 
-        tk.Button(frame, text="View All Members",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllMembers).grid(row=0, column=0, padx=10, pady=5, sticky="ew")
+        # Sidebar and content layout
+        sidebar = tk.Frame(root, bg="#2D2D30", width=200)
+        sidebar.pack(side="left", fill="y")
 
-        tk.Button(frame, text="Add Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=AddMember).grid(row=1, column=0, padx=10, pady=5, sticky="ew")
+        content = tk.Frame(root, bg="#FAFCFF")
+        content.pack(side="right", fill="both", expand=True)
 
-        tk.Button(frame, text="Update Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=UpdateMember).grid(row=2, column=0, padx=10, pady=5, sticky="ew")
+        #clear and load content into right panel
+        def load_content(view_func, *args):
+            for widget in content.winfo_children():
+                widget.destroy()
+            tk.Label(content, text=f"Organization Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
+            view_func(*args)
 
-        tk.Button(frame, text="Delete Member",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=DeleteMember).grid(row=3, column=0, padx=10, pady=5, sticky="ew")
-        
-        tk.Button(frame, text="Add Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=AddFee).grid(row=1, column=2, padx=10, pady=5, sticky="ew")
+        #each content view as a function
+        def view_all_members(content, org_id):
+            ViewAllMembers(content, org_id)  
 
-        tk.Button(frame, text="Delete Fee",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=DeleteFee).grid(row=2, column=2, padx=10, pady=5, sticky="ew")
-        
-        tk.Button(frame, text="View All Memberships",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-              command=ViewAllServes).grid(row=0, column=3, padx=10, pady=5, sticky="ew")
+        def view_all_fees(content, org_id):
+            ViewAllFee(content, org_id)
 
-        tk.Button(frame, text="Add Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=AddMembership).grid(row=1, column=3, padx=10, pady=5, sticky="ew")
+        def add_member(content):
+            AddMember(content)
 
-        tk.Button(frame, text="Delete Membership Record",  bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive,
-                command=DeleteMembership).grid(row=2, column=3, padx=10, pady=5, sticky="ew")
+        def update_member(content, org_id):
+            UpdateMember(content, org_id)
+
+        def add_fee(content, org_id):
+            AddFee(content, org_id)
+
+        def delete_fee(content, org_id):
+            DeleteFee(content, org_id)
+
+        def view_all_memberships(content, org_id):
+            ViewAllServes(content, org_id)
+
+        def add_membership(content, org_id):
+            AddMembership(content, org_id)
+
+        def delete_membership(content, org_id):
+            DeleteMembership(content, org_id)
+
+
+        def add_sidebar_button(text, func, *args):
+            tk.Button(sidebar, text=text, font=("Arial", 11), bg=buttonbackground, fg=buttonfont,
+                    activebackground=buttonclickedactive, relief="flat", anchor="w",
+                    command=lambda: load_content(func, *args)).pack(fill="x", padx=10, pady=2)
+
+
+        # add all buttons
+        add_sidebar_button("View All Members", view_all_members, content, org_id)
+        add_sidebar_button("View All Fees", view_all_fees, content, org_id)
+        add_sidebar_button("Add Member", add_member, content)
+        add_sidebar_button("Update Member", update_member, content, org_id)
+        # add_sidebar_button("Delete Member", delete_member)
+        add_sidebar_button("Add Fee", add_fee, content, org_id)
+        add_sidebar_button("Delete Fee", delete_fee, content, org_id)
+        add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
+        add_sidebar_button("Add Membership Record", add_membership, content, org_id)
+        add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
+
+        #default view
+        load_content(view_all_members, content, org_id)
 
 
     #MEMBER VIEW
     def launch_member_dashboard(org_id):
-        #clear UI
+        # clear UI
         for widget in root.winfo_children():
             widget.destroy()
         tk.Label(root, text=f"Member Dashboard - {org_id}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
-        #put the buttons for viewing member-specific information here
+        # put the buttons for viewing member-specific information here
 
     # show login/register at start
     show_login_register()
 
-    def Window(title, text):
-        win = tk.Toplevel(root)
-        win.title(title)
-        win.geometry("650x450")
-        win.configure(bg="#34495E")
 
-        text_widget = tk.Text(win, wrap=tk.WORD, bg="#1C2833", fg="white", relief=tk.FLAT)
-        text_widget.pack(expand=True, fill=tk.BOTH, padx=10, pady=10)
-        text_widget.insert(tk.END, text)
-        text_widget.config(state=tk.DISABLED)
+    # modify to show only for specific org
+    def ViewAllMembers(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
 
-        btn_close = tk.Button(win, text="Close", command=win.destroy,
-                               bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive)
-        btn_close.pack(pady=10, ipadx=10, ipady=5)
-
-    #modify to show only for specific org
-    def ViewAllMembers(org_id):
-        cursor.execute("SELECT * FROM MEMBER")
+        sql = """
+        SELECT m.student_num, m.member_username, m.fname, m.mname, m.lname, m.course, m.sex
+        FROM MEMBER m
+        JOIN SERVES s ON m.student_num = s.student_num
+        WHERE s.org_id = %s
+        """
+        cursor.execute(sql, (org_id,))
         rows = cursor.fetchall()
+
         if not rows:
             messagebox.showinfo("Members", "No members found.")
             return
-        display = ""
-        header = f"{'Student Number'} | {'Username'} \t\t| {'Name'} \t\t| {'Course'} \t| {'Sex'}\n"
-        display += header
-        display += "-" * len(header) + "\n"
+
+        header = f"{'Student Number':<15} | {'Username':<15} | {'Name':<25} | {'Course':<10} | {'Sex':<5}\n"
+        separator = "-" * len(header) + "\n"
+        display = header + separator
 
         for r in rows:
-            full_name = f"{r[3]} {r[4] or ''} {r[5]}"
-            display += f"{r[0]} | {r[1]} \t\t| {full_name} \t\t| {r[6]} \t| {r[7]}\n"
+            full_name = f"{r[2]} {r[3] or ''} {r[4]}"
+            display += f"{r[0]:<15} | {r[1]:<15} | {full_name:<25} | {r[5]:<10} | {r[6]:<5}\n"
 
-        Window("All Members", display)
+        text_widget = tk.Text(content_frame, wrap='none', height=20, width=80)
+        text_widget.insert('1.0', display)
+        text_widget.configure(state='disabled', font=('Courier New', 10))
+        text_widget.pack(fill='both', expand=True)
 
 
-    #modify to show only for specific org
-    def ViewAllFee():
-        cursor.execute("SELECT * FROM FEE")
+    # modify to show only for specific org
+    def ViewAllFee(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        sql = """
+        SELECT fee_id, description, amount, date_paid, payment_deadline, student_num, org_id
+        FROM FEE
+        WHERE org_id = %s
+        """
+        cursor.execute(sql, (org_id,))
         rows = cursor.fetchall()
+
         if not rows:
             messagebox.showinfo("Fees", "No fees found.")
             return
-        display = ""
-        
 
-        header = f"{'Fee ID'} | {'Description'} \t\t\t| {'Amount'} | {'Date Paid'} | {'Deadline'} | {'Student Number'} | {'Organization ID'}\n"
-        display += header
-        display += "-" * (len(header) - 1) + "\n"
+        header = f"{'Fee ID':<8} | {'Description':<25} | {'Amount':<8} | {'Date Paid':<12} | {'Deadline':<12} | {'Student Number':<15} | {'Org ID':<10}\n"
+        separator = "-" * len(header) + "\n"
+        display = header + separator
 
         for r in rows:
-            display += f"{str(r[0])} | {str(r[1])} \t\t\t| {str(r[2])} | {str(r[3])} | {str(r[4])} | {str(r[5])} | {str(r[6])}\n"
+            display += f"{str(r[0]):<8} | {str(r[1]):<25} | {str(r[2]):<8} | {str(r[3]):<12} | {str(r[4]):<12} | {str(r[5]):<15} | {str(r[6]):<10}\n"
 
-        Window("All Fees", display)
+        text_widget = tk.Text(content_frame, wrap='none', height=20, width=90)
+        text_widget.insert('1.0', display)
+        text_widget.configure(state='disabled', font=('Courier New', 10))
+        text_widget.pack(fill='both', expand=True)
 
-    #modify to show only for specific org
-    def ViewAllServes():
-        cursor.execute("SELECT * FROM SERVES")
+    # modify to show only for specific org
+    def ViewAllServes(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        sql = """
+        SELECT student_num, org_id, role, committee, status, academic_year, academic_sem
+        FROM SERVES
+        WHERE org_id = %s
+        """
+        cursor.execute(sql, (org_id,))
         rows = cursor.fetchall()
+
         if not rows:
             messagebox.showinfo("Membership Records", "No membership records found.")
             return
-        
-        display = ""
 
-        header = f"{'Student Number'} | {'Organization ID'} \t\t\t| {'Role'} | {'Committee'} | {'Status'} | {'Academic Year'} | {'Semester'}\n"
-        display += header
-        display += "-" * (len(header) - 1) + "\n"
+        header = f"{'Student Number':<15} | {'Org ID':<15} | {'Role':<15} | {'Committee':<15} | {'Status':<10} | {'Academic Year':<12} | {'Semester':<8}\n"
+        separator = "-" * len(header) + "\n"
+        display = header + separator
 
         for r in rows:
-            display += f"{str(r[0])} | {str(r[1])} \t\t\t| {str(r[2])} | {str(r[3])} | {str(r[4])} | {str(r[5])} | {str(r[6])}\n"
+            display += f"{str(r[0]):<15} | {str(r[1]):<15} | {str(r[2]):<15} | {str(r[3]):<15} | {str(r[4]):<10} | {str(r[5]):<12} | {str(r[6]):<8}\n"
 
-        Window("All Membership Records", display)
+        text_widget = tk.Text(content_frame, wrap='none', height=20, width=100)
+        text_widget.insert('1.0', display)
+        text_widget.configure(state='disabled', font=('Courier New', 10))
+        text_widget.pack(fill='both', expand=True)
 
 
-    def AddMember():
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
-            if student_num is None:
-                # Cancel clicked, go back to homepage by returning early
+    def AddMember(content_frame):
+        #clear UI
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        #dictionary for storing text input fields
+        entries = {}  
+
+        #labels and field names
+        row = 0
+
+        #student number
+        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
+        student_num_entry = tk.Entry(content_frame)
+        student_num_entry.grid(row=row, column=1, pady=2)
+        entries["Student Number"] = student_num_entry
+        row += 1
+
+        #username
+        tk.Label(content_frame, text="Username").grid(row=row, column=0, sticky="e", pady=2)
+        username_entry = tk.Entry(content_frame)
+        username_entry.grid(row=row, column=1, pady=2)
+        entries["Username"] = username_entry
+        row += 1
+
+        #password (hidden with *)
+        tk.Label(content_frame, text="Password").grid(row=row, column=0, sticky="e", pady=2)
+        password_entry = tk.Entry(content_frame, show="*")
+        password_entry.grid(row=row, column=1, pady=2)
+        entries["Password"] = password_entry
+        row += 1
+
+        #first name
+        tk.Label(content_frame, text="First Name").grid(row=row, column=0, sticky="e", pady=2)
+        fname_entry = tk.Entry(content_frame)
+        fname_entry.grid(row=row, column=1, pady=2)
+        entries["First Name"] = fname_entry
+        row += 1
+
+        #middle name (optional)
+        tk.Label(content_frame, text="Middle Name (optional)").grid(row=row, column=0, sticky="e", pady=2)
+        mname_entry = tk.Entry(content_frame)
+        mname_entry.grid(row=row, column=1, pady=2)
+        entries["Middle Name (optional)"] = mname_entry
+        row += 1
+
+        #last name
+        tk.Label(content_frame, text="Last Name").grid(row=row, column=0, sticky="e", pady=2)
+        lname_entry = tk.Entry(content_frame)
+        lname_entry.grid(row=row, column=1, pady=2)
+        entries["Last Name"] = lname_entry
+        row += 1
+
+        #course
+        tk.Label(content_frame, text="Course").grid(row=row, column=0, sticky="e", pady=2)
+        course_entry = tk.Entry(content_frame)
+        course_entry.grid(row=row, column=1, pady=2)
+        entries["Course"] = course_entry
+        row += 1
+
+        #sex (M/F)
+        tk.Label(content_frame, text="Sex (M/F)").grid(row=row, column=0, sticky="e", pady=2)
+        sex_entry = tk.Entry(content_frame)
+        sex_entry.grid(row=row, column=1, pady=2)
+        entries["Sex (M/F)"] = sex_entry
+        row += 1
+
+        #submit input to create member
+        def submit_member():
+            #gets the input without trailing spaces
+            data = {} #stores user input {field: input}
+            for key in entries:
+                data[key] = entries[key].get().strip()
+
+            #make sure required fields are filled
+            required_fields = ["Student Number", "Username", "Password", "First Name", "Last Name", "Course", "Sex (M/F)"]
+            for field in required_fields:
+                if data[field] == "":
+                    messagebox.showwarning("Missing Input", f"{field} is required.")
+                    return
+
+            #validate sex input
+            sex = data["Sex (M/F)"].upper()
+            if sex not in ["M", "F"]:
+                messagebox.showwarning("Invalid Input", "Sex must be 'M' or 'F'.")
                 return
-            if student_num != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Student Number to proceed.")
 
-        while True:
-            username = simpledialog.askstring("Input", "Username:", parent=root)
-            if username is None:
-                return
-            if username != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Username to proceed.")
-
-        while True:
-            password = simpledialog.askstring("Input", "Password:", show="*", parent=root)
-            if password is None:
-                return
-            if password != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Password to proceed.")
-
-        while True:
-            fname = simpledialog.askstring("Input", "First Name:", parent=root)
-            if fname is None:
-                return
-            if fname != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the First Name to proceed.")
-
-        mname = simpledialog.askstring("Input", "Middle Name (optional):", parent=root)
-        if mname is None:
-            # If you want to treat cancel here as going back to homepage
-            return
-
-        while True:
-            lname = simpledialog.askstring("Input", "Last Name:", parent=root)
-            if lname is None:
-                return
-            if lname != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Last Name to proceed.")
-
-        while True:
-            course = simpledialog.askstring("Input", "Course:", parent=root)
-            if course is None:
-                return
-            if course != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Course to proceed.")
-
-        while True:
-            sex = simpledialog.askstring("Input", "Sex (M/F):", parent=root)
-            if sex is None:
-                return
-            if sex != "":
-                sex = sex.upper()
-                if sex == "M" or sex == "F":
-                    break
-            messagebox.showwarning("Input needed", "Please enter M or F for sex.")
-
-        try:
-            sql = """INSERT INTO MEMBER 
+            #if reached here, no error, add new member
+            try:
+                sql = """INSERT INTO MEMBER 
                     (student_num, member_username, member_password, fname, mname, lname, course, sex) 
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
-            cursor.execute(sql, (student_num, username, password, fname, mname, lname, course, sex))
-            conn.commit()
-            messagebox.showinfo("Success", "Member added successfully!")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", "Failed to add member: " + str(e))
-            conn.rollback()
-  
+                cursor.execute(sql, (
+                    data["Student Number"], data["Username"], data["Password"], data["First Name"],
+                    data["Middle Name (optional)"], data["Last Name"], data["Course"], sex))
+                conn.commit()
+                messagebox.showinfo("Success", "Member added successfully!")
 
-    def UpdateMember():
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number of member to update:", parent=root)
-            
-            if student_num == None or student_num == "":
+                #clear all fields
+                for entry in entries.values():
+                    entry.delete(0, tk.END)
+
+            except mysql.connector.Error as e:
+                messagebox.showerror("Database Error", "Failed to add member: " + str(e))
+                conn.rollback()
+
+        #submit button
+        tk.Button(content_frame, text="Submit", command=submit_member).grid(row=row, column=0, columnspan=2, pady=10)
+
+
+    def DeleteFee(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        tk.Label(content_frame, text="Fee ID to Delete").grid(row=0, column=0, sticky="e", pady=2)
+        fee_id_entry = tk.Entry(content_frame)
+        fee_id_entry.grid(row=0, column=1, pady=2)
+
+        def confirm_delete():
+            fee_id = fee_id_entry.get().strip()
+            if not fee_id:
+                messagebox.showwarning("Input needed", "Please enter the Fee ID to proceed.")
                 return
             
-            
-            cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
-            member = cursor.fetchone()
-            if member != None:
-                break
-            else:
-                messagebox.showinfo("Info", "Student Number not found.")
-
-        
-        username = simpledialog.askstring("Input", "New Username (current: {}):".format(member[1]), parent=root)
-        if username == None:
-            return
-
-        password = simpledialog.askstring("Input", "New Password (leave blank to keep current):", show="*", parent=root)
-        if password == None:
-            return
-
-        fname = simpledialog.askstring("Input", "New First Name (current: {}):".format(member[3]), parent=root)
-        if fname == None:
-            return
-
-        mname = simpledialog.askstring("Input", "New Middle Name (current: {}):".format(member[4] if member[4] != None else ""), parent=root)
-        if mname == None:
-            return
-
-        lname = simpledialog.askstring("Input", "New Last Name (current: {}):".format(member[5]), parent=root)
-        if lname == None:
-            return
-
-        course = simpledialog.askstring("Input", "New Course (current: {}):".format(member[6]), parent=root)
-        if course == None:
-            return
-
-        sex = simpledialog.askstring("Input", "New Sex (M/F) (current: {}):".format(member[7]), parent=root)
-        if sex == None:
-            return
-
-        
-        if sex != "":
-            sex_upper = sex.upper()
-            if sex_upper != "M" and sex_upper != "F":
-                messagebox.showerror("Error", "Invalid sex input.")
-                return
-        else:
-            sex_upper = member[7]
-
-        
-        if username == "":
-            username_val = member[1]
-        else:
-            username_val = username
-
-        if password == "":
-            password_val = member[2]
-        else:
-            password_val = password
-
-        if fname == "":
-            fname_val = member[3]
-        else:
-            fname_val = fname
-
-        if mname == "":
-            mname_val = member[4]
-        else:
-            mname_val = mname
-
-        if lname == "":
-            lname_val = member[5]
-        else:
-            lname_val = lname
-
-        if course == "":
-            course_val = member[6]
-        else:
-            course_val = course
-
-        sex_val = sex_upper
-
-        try:
-            sql = """
-            UPDATE MEMBER SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
-            WHERE student_num=%s
-            """
-            cursor.execute(sql, (username_val, password_val, fname_val, mname_val, lname_val, course_val, sex_val, student_num))
-            conn.commit()
-            messagebox.showinfo("Success", "Member updated successfully!")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", "Failed to update member: {}".format(e))
-            conn.rollback()
-
-
-    def DeleteMember():
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number of member to delete:", parent=root)
-            
-            if student_num == None or student_num == "":
+            #check if fee exists for the given org_id
+            cursor.execute("SELECT * FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
+            fee = cursor.fetchone()
+            if not fee:
+                messagebox.showinfo("Info", f"No fee found with ID '{fee_id}' for your organization.")
                 return
 
-            
-            cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
-            member = cursor.fetchone()
-            if member != None:
-                break  
-            else:
-                messagebox.showinfo("Info", "Member not found.")
+            confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete fee {fee_id}?")
+            if not confirm:
+                return
 
-        confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete member {student_num}?")
-        if confirm == False:
-            return
+            try:
+                cursor.execute("DELETE FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
+                conn.commit()
+                if cursor.rowcount > 0:
+                    messagebox.showinfo("Success", "Fee deleted successfully!")
+                    fee_id_entry.delete(0, tk.END)
+                else:
+                    messagebox.showinfo("Info", "No fee found with that ID.")
+            except mysql.connector.Error as e:
+                messagebox.showerror("Error", f"Failed to delete fee: {e}")
+                conn.rollback()
 
-        try:
-            cursor.execute("DELETE FROM MEMBER WHERE student_num = %s", (student_num,))
-            conn.commit()
-            if cursor.rowcount > 0:
-                messagebox.showinfo("Success", "Member deleted successfully!")
-            else:
-                messagebox.showinfo("Info", "No member found with that Student Number.")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", "Failed to delete member: {}".format(e))
-            conn.rollback()
+        tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
-
-   
+        
 
 
     # def DeleteOrg():
-        while True:
-            org_id = simpledialog.askstring("Input", "Organization ID to delete:", parent=root)
-            if org_id is None:
-                return
-            if org_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
+        # while True:
+        #     org_id = simpledialog.askstring("Input", "Organization ID to delete:", parent=root)
+        #     if org_id is None:
+        #         return
+        #     if org_id != "":
+        #         break
+        #     messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
 
-        confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete organization {org_id}?")
-        if not confirm:
-            return
+        # confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete organization {org_id}?")
+        # if not confirm:
+        #     return
 
-        try:
-            cursor.execute("DELETE FROM ORGANIZATION WHERE org_id = %s", (org_id,))
-            conn.commit()
-            if cursor.rowcount > 0:
-                messagebox.showinfo("Success", "Organization deleted successfully!")
-            else:
-                messagebox.showinfo("Info", "No organization found with that ID.")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to delete organization: {e}")
-            conn.rollback()
+        # try:
+        #     cursor.execute("DELETE FROM ORGANIZATION WHERE org_id = %s", (org_id,))
+        #     conn.commit()
+        #     if cursor.rowcount > 0:
+        #         messagebox.showinfo("Success", "Organization deleted successfully!")
+        #     else:
+        #         messagebox.showinfo("Info", "No organization found with that ID.")
+        # except mysql.connector.Error as e:
+        #     messagebox.showerror("Error", f"Failed to delete organization: {e}")
+        #     conn.rollback()
 
     
+    def UpdateMember(content_frame, org_id): 
+        # clear UI
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        # ask user for the student number they want to update
+        tk.Label(content_frame, text="Enter Student Number to Update:").grid(row=0, column=0, pady=5)
+        student_entry = tk.Entry(content_frame)
+        student_entry.grid(row=0, column=1, pady=5)
+
+        # function to fetch member details
+        def fetch_member():
+            student_num = student_entry.get().strip()
+            if student_num == "":
+                messagebox.showwarning("Input Error", "Student Number is required.")
+                return
+            
+            # check if this student belongs to the current org
+            cursor.execute("""
+                SELECT M.* FROM MEMBER M 
+                JOIN SERVES S ON M.student_num = S.student_num 
+                WHERE M.student_num = %s AND S.org_id = %s
+            """, (student_num, org_id))
+            member = cursor.fetchone()
+
+            if member is None:
+                messagebox.showerror("Not Found", "Member not found or does not belong to your organization.")
+                return
+
+            # show editable form
+            labels = [
+                "Username", "Password", "First Name",
+                "Middle Name", "Last Name", "Course", "Sex (M/F)"
+            ]
+            entries = {}
+
+            row = 2  # start adding form fields below the student number input
+            for label in labels:
+                tk.Label(content_frame, text=label).grid(row=row, column=0, pady=2)
+                entry = tk.Entry(content_frame, show="*" if "Password" in label else None)
+                entry.insert(0, member[row - 1])  # fill input with existing data (skip student_num which is index 0)
+                entry.grid(row=row, column=1, pady=2)
+                entries[label] = entry
+                row += 1
+
+            # function to save the updated data
+            def submit_update():
+                # get data from the input fields
+                data = {}
+                for key in entries:
+                    data[key] = entries[key].get().strip()
+                
+                # validate sex input
+                sex = data["Sex (M/F)"].upper()
+                if sex not in ["M", "F"]:
+                    messagebox.showwarning("Input Error", "Sex must be M or F.")
+                    return
+
+                try:
+                    # update the member details in the database
+                    cursor.execute("""
+                        UPDATE MEMBER 
+                        SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
+                        WHERE student_num=%s
+                    """, (
+                        data["Username"], data["Password"], data["First Name"], data["Middle Name"],
+                        data["Last Name"], data["Course"], sex, student_num
+                    ))
+                    conn.commit()
+                    messagebox.showinfo("Success", "Member updated successfully.")
+                except mysql.connector.Error as e:
+                    messagebox.showerror("Error", f"Update failed: {e}")
+                    conn.rollback()
+
+            # button to confirm and save the updates
+            tk.Button(content_frame, text="Update", command=submit_update).grid(row=row, column=0, columnspan=2, pady=10)
+
+        # button to fetch member details using the student number
+        tk.Button(content_frame, text="Fetch Member", command=fetch_member).grid(row=1, column=0, columnspan=2, pady=10)
+
+
+
     def ValidateDate(date_text):
         try:
             datetime.strptime(date_text, "%Y-%m-%d")
@@ -480,199 +558,250 @@ def UI():
             return False
 
 
-    def AddFee():
-        while True:
-            fee_id = simpledialog.askstring("Input", "Fee ID:", parent=root)
-            if fee_id is None:
+    def AddFee(content_frame, org_id):
+        #clear UI
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        #dictionary for storing text input fields
+        entries = {}  
+
+        #labels and field names
+        row = 0
+
+        #fee id
+        tk.Label(content_frame, text="Fee ID").grid(row=row, column=0, sticky="e", pady=2)
+        fee_id_entry = tk.Entry(content_frame)
+        fee_id_entry.grid(row=row, column=1, pady=2)
+        entries["Fee ID"] = fee_id_entry
+        row += 1
+
+        #fee description
+        tk.Label(content_frame, text="Fee Description").grid(row=row, column=0, sticky="e", pady=2)
+        fee_description_entry = tk.Entry(content_frame)
+        fee_description_entry.grid(row=row, column=1, pady=2)
+        entries["Fee Description"] = fee_description_entry
+        row += 1
+
+        #fee amount
+        tk.Label(content_frame, text="Fee Amount (numeric)").grid(row=row, column=0, sticky="e", pady=2)
+        fee_amount_entry = tk.Entry(content_frame)
+        fee_amount_entry.grid(row=row, column=1, pady=2)
+        entries["Fee Amount"] = fee_amount_entry
+        row += 1
+
+        #date paid
+        tk.Label(content_frame, text="Date Paid (YYYY-MM-DD)").grid(row=row, column=0, sticky="e", pady=2)
+        date_paid_entry = tk.Entry(content_frame)
+        date_paid_entry.grid(row=row, column=1, pady=2)
+        entries["Date Paid"] = date_paid_entry
+        row += 1
+
+        #payment deadline
+        tk.Label(content_frame, text="Payment Deadline (YYYY-MM-DD)").grid(row=row, column=0, sticky="e", pady=2)
+        payment_deadline_entry = tk.Entry(content_frame)
+        payment_deadline_entry.grid(row=row, column=1, pady=2)
+        entries["Payment Deadline"] = payment_deadline_entry
+        row += 1
+
+        #student number
+        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
+        student_num_entry = tk.Entry(content_frame)
+        student_num_entry.grid(row=row, column=1, pady=2)
+        entries["Student Number"] = student_num_entry
+        row += 1
+
+        #submit input to create fee
+        def submit_fee():
+            #gets the input without trailing spaces
+            data = {} #stores user input {field: input}
+            for key in entries:
+                data[key] = entries[key].get().strip()
+
+            #make sure fee id is filled
+            if data["Fee ID"] == "":
+                messagebox.showwarning("Missing Input, Fee ID is required.")
                 return
-            if fee_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Fee ID to proceed.")
-
-        while True:
-            fee_description = simpledialog.askstring("Input", "Fee Description:", parent=root)
-            if fee_description is None:
+            
+            #make sure fee amount is filled
+            if data["Fee Amount"] == "":
+                messagebox.showwarning("Missing Input, Fee Amount is required.")
                 return
-            if fee_description != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Fee Description to proceed.")
-
-        while True:
-            fee_amount = simpledialog.askstring("Input", "Fee Amount (numeric):", parent=root)
-            if fee_amount is None:
+            #make sure fee is valid
+            try:
+                fee_amount = float(data["Fee Amount"])
+            except ValueError:
+                messagebox.showerror("Error", "Invalid fee amount. Please enter a numeric value.")
                 return
-            if fee_amount.isdigit():
-                break
-            messagebox.showerror("Error", "Invalid fee amount. Please enter a numeric value.")
 
-        while True:
-            date_paid = simpledialog.askstring("Input", "Date Paid (YYYY-MM-DD):", parent=root)
-            if date_paid is None:
+            #validate date paid
+            date_paid = data["Date Paid"] 
+            if date_paid != "" and not ValidateDate(date_paid):
+                messagebox.showerror("Error", "Invalid date format for Date Paid. Please enter YYYY-MM-DD.")
                 return
-            if ValidateDate(date_paid):
-                break
-            messagebox.showerror("Error", "Invalid date format for Date Paid. Please enter YYYY-MM-DD.")
+            
+            deadline = data["Payment Deadline"]
+            if deadline != "" and not ValidateDate(deadline):
+                messagebox.showerror("Error", "Invalid date format for Payment Deadline. Please enter YYYY-MM-DD.")
+                return 
+            
+            student_num = data["Student Number"]
 
-        while True:
-            deadline = simpledialog.askstring("Input", "Deadline (YYYY-MM-DD):", parent=root)
-            if deadline is None:
+            if student_num == "":
+                messagebox.showwarning("Missing Input", "Student Number is required.")
                 return
-            if ValidateDate(deadline):
-                break
-            messagebox.showerror("Error", "Invalid date format for Deadline. Please enter YYYY-MM-DD.")
 
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
-            if student_num is None:
+            #check if Student Number exists
+            cursor.execute("SELECT 1 FROM MEMBER WHERE student_num = %s", (student_num,))
+            student_exists = cursor.fetchone()
+
+            if not student_exists:
+                messagebox.showerror("Error", "Student Number does not exist.")
                 return
-            if student_num != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Student Number to proceed.")
 
-        while True:
-            org_id = simpledialog.askstring("Input", "Organization ID:", parent=root)
-            if org_id is None:
+            #if reached here, no error, add new fee
+            date_paid = None if data["Date Paid"] == "" else datetime.strptime(data["Date Paid"], "%Y-%m-%d")
+            deadline = None if data["Payment Deadline"] == "" else datetime.strptime(data["Payment Deadline"], "%Y-%m-%d")
+            fee_id = data["Fee ID"]
+            fee_description = data["Fee Description"] if data["Fee Description"] != "" else None
+
+            try:
+                sql = """INSERT INTO FEE (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)"""
+                cursor.execute(sql, (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id))
+                conn.commit()
+                messagebox.showinfo("Success", "Fee added successfully!")
+            except mysql.connector.Error as e:
+                messagebox.showerror("Error", f"Failed to add fee: {e}")
+                conn.rollback()
+
+        #button to confirm and add fee
+        tk.Button(content_frame, text="Submit", command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
+
+    def AddMembership(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        entries = {}
+        row = 0
+
+        # student number
+        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
+        student_num_entry = tk.Entry(content_frame)
+        student_num_entry.grid(row=row, column=1, pady=2)
+        entries["Student Number"] = student_num_entry
+        row += 1
+
+        # role
+        tk.Label(content_frame, text="Role").grid(row=row, column=0, sticky="e", pady=2)
+        role_entry = tk.Entry(content_frame)
+        role_entry.grid(row=row, column=1, pady=2)
+        entries["Role"] = role_entry
+        row += 1
+
+        # committee
+        tk.Label(content_frame, text="Committee").grid(row=row, column=0, sticky="e", pady=2)
+        committee_entry = tk.Entry(content_frame)
+        committee_entry.grid(row=row, column=1, pady=2)
+        entries["Committee"] = committee_entry
+        row += 1
+
+        # status
+        tk.Label(content_frame, text="Status (Active/Inactive/Expelled/Suspended/Alumni)").grid(row=row, column=0, sticky="e", pady=2)
+        status_entry = tk.Entry(content_frame)
+        status_entry.grid(row=row, column=1, pady=2)
+        entries["Status"] = status_entry
+        row += 1
+
+        # academic year
+        tk.Label(content_frame, text="Academic Year (e.g. 2024-2025)").grid(row=row, column=0, sticky="e", pady=2)
+        acad_year_entry = tk.Entry(content_frame)
+        acad_year_entry.grid(row=row, column=1, pady=2)
+        entries["Academic Year"] = acad_year_entry
+        row += 1
+
+        # semester
+        tk.Label(content_frame, text="Semester (1st/2nd/Midyear)").grid(row=row, column=0, sticky="e", pady=2)
+        sem_entry = tk.Entry(content_frame)
+        sem_entry.grid(row=row, column=1, pady=2)
+        entries["Semester"] = sem_entry
+        row += 1
+
+        def submit_membership():
+            data = {k: e.get().strip() for k, e in entries.items()}
+
+            # validate required
+            for field in entries:
+                if not data[field]:
+                    messagebox.showwarning("Missing Input", f"{field} is required.")
+                    return
+
+            # validate status and semester enums
+            valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
+            valid_sem = ["1st", "2nd", "Midyear"]
+
+            if data["Status"] not in valid_status:
+                messagebox.showwarning("Invalid Input", "Invalid status. Must be one of: " + ", ".join(valid_status))
                 return
-            if org_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
 
-        try:
-            sql = """INSERT INTO FEE (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)"""
-            cursor.execute(sql, (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id))
-            conn.commit()
-            messagebox.showinfo("Success", "Fee added successfully!")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to add fee: {e}")
-            conn.rollback()
-
-
-    def DeleteFee():
-        while True:
-            fee_id = simpledialog.askstring("Input", "Fee ID to delete:", parent=root)
-            if fee_id is None:
+            if data["Semester"] not in valid_sem:
+                messagebox.showwarning("Invalid Input", "Invalid semester. Must be one of: " + ", ".join(valid_sem))
                 return
-            if fee_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Fee ID to proceed.")
 
-        confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete fee {fee_id}?")
-        if not confirm:
-            return
+            try:
+                sql = """INSERT INTO SERVES 
+                        (student_num, org_id, role, committee, status, academic_year, academic_sem)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)"""
+                cursor.execute(sql, (
+                    data["Student Number"], org_id, data["Role"], data["Committee"],
+                    data["Status"], data["Academic Year"], data["Semester"]
+                ))
+                conn.commit()
+                messagebox.showinfo("Success", "Membership record added successfully!")
 
-        try:
-            cursor.execute("DELETE FROM FEE WHERE fee_id = %s", (fee_id,))
-            conn.commit()
-            if cursor.rowcount > 0:
-                messagebox.showinfo("Success", "Fee deleted successfully!")
-            else:
-                messagebox.showinfo("Info", "No fee found with that ID.")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to delete fee: {e}")
-            conn.rollback()
+                for entry in entries.values():
+                    entry.delete(0, tk.END)
+
+            except mysql.connector.Error as e:
+                messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
+                conn.rollback()
+
+        tk.Button(content_frame, text="Submit", command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
 
 
-    def AddMembership():
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
-            if student_num is None:
+
+    def DeleteMembership(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        tk.Label(content_frame, text="Student Number").grid(row=0, column=0, sticky="e", pady=2)
+        student_num_entry = tk.Entry(content_frame)
+        student_num_entry.grid(row=0, column=1, pady=2)
+
+        def confirm_delete():
+            student_num = student_num_entry.get().strip()
+            if not student_num:
+                messagebox.showwarning("Missing Input", "Student Number is required.")
                 return
-            if student_num != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Student Number to proceed.")
 
-        while True:
-            org_id = simpledialog.askstring("Input", "Organization ID:", parent=root)
-            if org_id is None:
+            confirm = messagebox.askyesno("Confirm Delete", f"Delete membership for student {student_num} in org {org_id}?")
+            if not confirm:
                 return
-            if org_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
 
-        while True:
-            role = simpledialog.askstring("Input", "Role:", parent=root)
-            if role is None:
-                return
-            if role != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Role to proceed.")
+            try:
+                sql = "DELETE FROM SERVES WHERE student_num = %s AND org_id = %s"
+                cursor.execute(sql, (student_num, org_id))
+                conn.commit()
+                if cursor.rowcount > 0:
+                    messagebox.showinfo("Success", "Membership record deleted.")
+                else:
+                    messagebox.showinfo("Not Found", "No matching record found.")
+            except mysql.connector.Error as e:
+                messagebox.showerror("Database Error", f"Failed to delete membership record: {e}")
+                conn.rollback()
 
-        while True:
-            committee = simpledialog.askstring("Input", "Committee:", parent=root)
-            if committee is None:
-                return
-            if committee != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Committee to proceed.")
+        tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
-        while True:
-            status = simpledialog.askstring("Input", "Status:", parent=root)
-            if status is None:
-                return
-            if status != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Status to proceed.")
-
-        while True:
-            academic_year = simpledialog.askstring("Input", "Academic Year:", parent=root)
-            if academic_year is None:
-                return
-            if academic_year != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Academic Year to proceed.")
-
-        while True:
-            semester = simpledialog.askstring("Input", "Semester:", parent=root)
-            if semester is None:
-                return
-            if semester != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Semester to proceed.")
-
-        try:
-            sql = """INSERT INTO SERVES
-                    (student_num, org_id, role, committee, status, academic_year, semester)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)"""
-            cursor.execute(sql, (student_num, org_id, role, committee, status, academic_year, semester))
-            conn.commit()
-            messagebox.showinfo("Success", "Membership record added successfully!")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to add membership record: {e}")
-            conn.rollback()
-
-
-    def DeleteMembership():
-        while True:
-            student_num = simpledialog.askstring("Input", "Student Number:", parent=root)
-            if student_num is None:
-                return
-            if student_num != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Student Number to proceed.")
-
-        while True:
-            org_id = simpledialog.askstring("Input", "Organization ID:", parent=root)
-            if org_id is None:
-                return
-            if org_id != "":
-                break
-            messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
-
-        confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete membership record for student {student_num} in org {org_id}?")
-        if not confirm:
-            return
-
-        try:
-            cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
-            conn.commit()
-            if cursor.rowcount > 0:
-                messagebox.showinfo("Success", "Membership record deleted successfully!")
-            else:
-                messagebox.showinfo("Info", "No membership record found with that Student Number and Organization ID.")
-        except mysql.connector.Error as e:
-            messagebox.showerror("Error", f"Failed to delete membership record: {e}")
-            conn.rollback()
 
 
     
