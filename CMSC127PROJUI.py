@@ -99,7 +99,7 @@ def UI():
 
                 try:
                     cursor.execute(
-                        "INSERT INTO organization (org_id, org_name, username, password) VALUES (%s, %s, %s, %s)",
+                        "INSERT INTO organization (org_id, org_name, org_username, org_password) VALUES (%s, %s, %s, %s)",
                         (org_id, org_name, username, password)
                     )
                     conn.commit()
