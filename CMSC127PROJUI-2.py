@@ -2126,7 +2126,7 @@ def UI():
 
         def display_error(text):
             
-            for row in tree.get_children():
+            for row in tree.get_children(): # https://stackoverflow.com/questions/28685048/python-tkinter-treeview-iterating-get-children-output
                 tree.delete(row)
             
             tree.insert("", "end", values=(text, "", ""))
@@ -2310,6 +2310,10 @@ def UI():
         style.configure("TFrame", background='#D6F0FF')
         style.configure("Vertical.TScrollbar", background='#FFD6E8')
 
+        # https://www.youtube.com/watch?v=0WafQCaok6g
+        # https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://www.youtube.com/watch%3Fv%3DwxuejyQeZgc&ved=2ahUKEwjQ7Kfw_sONAxUkcGwGHYulBLgQwqsBegQIFxAF&usg=AOvVaw2z7vTTRNxIv7ZYsx9iu4Ps
+        # https://ttkthemes.readthedocs.io/en/latest/themes.html
+
         def display_result(text):
             for w in result_frame.winfo_children():
                 w.destroy()
@@ -2319,11 +2323,16 @@ def UI():
             text_widget.insert('1.0', text)
             text_widget.configure(state='disabled')
             text_widget.pack(side='left', fill='both', expand=True)
+            # https://www.geeksforgeeks.org/python-pack-method-in-tkinter/
 
             vsb = ttk.Scrollbar(result_frame, orient='vertical', command=text_widget.yview)
             vsb.pack(side='right', fill='y')
             text_widget.configure(yscrollcommand=vsb.set)
 
+
+        # https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://stackoverflow.com/questions/40526496/vertical-scrollbar-for-frame-in-tkinter-python&ved=2ahUKEwixk4GZ_8ONAxUcUGcHHZh8NuwQFnoECBsQAQ&usg=AOvVaw2dX-1ov5rAQn_av7GeEm2h
+        # https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://www.tutorialspoint.com/python/tk_pack.htm&ved=2ahUKEwixk4GZ_8ONAxUcUGcHHZh8NuwQFnoECBMQAQ&usg=AOvVaw23k1eYXvJ6kIOX1uZd00YQ
+    
         def on_submit():
             date_input = date_entry.get()
             query = """
@@ -2477,3 +2486,10 @@ def UI():
 
 if __name__ == "__main__":
     UI()
+
+
+
+# https://docs.python.org/3/library/tkinter.ttk.html
+# https://docs.python.org/3/library/tkinter.ttk.html
+# https://www.pythontutorial.net/tkinter/tkinter-frame/
+# https://www.pythontutorial.net/tkinter/tkinter-treeview/
