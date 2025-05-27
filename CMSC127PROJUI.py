@@ -26,7 +26,7 @@ def UI():
 
 
     def show_login_screen(root):
-        # clear root
+        # clear rootgit
         for widget in root.winfo_children():
             widget.destroy()
         show_login_register()
@@ -1026,8 +1026,6 @@ def UI():
         entries["Academic Year"] = acad_year_entry
         row += 1
 
-
-
         # semester
         tk.Label(content_frame, text="Semester (1st/2nd/Midyear)").grid(row=row, column=0, sticky="e", pady=2)
         sem_entry = tk.Entry(content_frame)
@@ -1038,24 +1036,36 @@ def UI():
         def submit_membership():
             data = {k: e.get().strip() for k, e in entries.items()}
 
-            # validate required
+            # Validate required fields
             for field in entries:
                 if not data[field]:
                     messagebox.showwarning("Missing Input", f"{field} is required.")
                     return
 
-            # validate status and semester enums
+            # Validate enums
             valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
             valid_sem = ["1st", "2nd", "Midyear"]
 
             if data["Status"] not in valid_status:
-                messagebox.showwarning("Invalid Input", "Invalid status. Must be one of: " + ", ".join(valid_status))
+                messagebox.showwarning("Invalid Input", f"Invalid status. Must be one of: {', '.join(valid_status)}")
                 return
 
             if data["Semester"] not in valid_sem:
-                messagebox.showwarning("Invalid Input", "Invalid semester. Must be one of: " + ", ".join(valid_sem))
+                messagebox.showwarning("Invalid Input", f"Invalid semester. Must be one of: {', '.join(valid_sem)}")
                 return
 
+            # Check if student number exists in MEMBER table
+            try:
+                cursor.execute("SELECT student_num FROM MEMBER WHERE student_num = %s", (data["Student Number"],))
+                result = cursor.fetchone()
+                if not result:
+                    messagebox.showerror("Invalid Student Number", "The provided Student Number does not exist in the MEMBER database.")
+                    return
+            except mysql.connector.Error as e:
+                messagebox.showerror("Database Error", f"Failed to verify student number: {e}")
+                return
+
+            # Insert membership record
             try:
                 sql = """INSERT INTO SERVES 
                         (student_num, org_id, role, committee, status, academic_year, academic_sem)
@@ -1074,7 +1084,7 @@ def UI():
                 messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Submit", font=("Arial, 12"), command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Submit", font=("Arial", 12), command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
 
     def DeleteMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():

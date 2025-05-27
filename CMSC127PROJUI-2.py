@@ -103,7 +103,7 @@ def UI():
                         )
                         conn.commit()
                         messagebox.showinfo("Success", "Organization added successfully!")
-                        show_login_register()
+                        show_login_register(buttonbackground, buttonfont, buttonclickedactive)
                     except mysql.connector.IntegrityError:
                         messagebox.showerror("Error", "Organization ID or Username already exists.")
                         conn.rollback()
@@ -114,8 +114,10 @@ def UI():
                 tk.Button(root, text="Submit", font=("Arial", 12), command=submit,
                         bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).pack(pady=20)
 
-                tk.Button(root, text="Back", font=("Arial", 12), command=show_login_register,
-                        bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).pack()
+                tk.Button(root, text="Back", font=("Arial", 12), 
+                    command=lambda: show_login_register(buttonbackground, buttonfont, buttonclickedactive),
+                    bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).pack()
+
 
             def AddMember():
                 for widget in root.winfo_children():
@@ -177,8 +179,10 @@ def UI():
                         bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).grid(row=row, column=0, columnspan=2, pady=10)
                 row += 1
 
-                tk.Button(root, text="Back", font=("Arial", 12), command=show_login_register,
+                tk.Button(root, text="Back", font=("Arial", 12), 
+                        command=lambda: show_login_register(buttonbackground, buttonfont, buttonclickedactive),
                         bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).grid(row=row, column=0, columnspan=2, pady=5)
+
 
             tk.Button(root, text="Login", font=("Arial", 12), command=login,
                     bg=buttonbackground, fg=buttonfont, activebackground=buttonclickedactive).pack(pady=10)
@@ -483,7 +487,7 @@ def UI():
         add_sidebar_button("Update Fee", update_fee, content, org_id)
         # add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
         add_sidebar_button("Add Membership Record", add_membership, content, org_id)
-        add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
+        # add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
         add_sidebar_button("Update Membership Record", update_membership, content, org_id)
 
 
@@ -1037,78 +1041,118 @@ def UI():
         #button to confirm and add fee
         tk.Button(content_frame, text="Submit", bg="#FFD6E8", command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
 
+   
     def AddMembership(content_frame, org_id):
+        
         for widget in content_frame.winfo_children():
             widget.destroy()
 
         entries = {}
+
+        
+        baby_blue = "#89CFF0"
+        baby_pink = "#FFB6C1"
+        fg_color = "black"
+
         row = 0
 
-        # student number
-        tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        student_num_entry = tk.Entry(content_frame)
-        student_num_entry.grid(row=row, column=1, pady=2)
-        entries["Student Number"] = student_num_entry
+        def add_label(text, r):
+            tk.Label(content_frame, text=text, bg=baby_blue, fg=fg_color, font=("Arial", 11, "bold")).grid(row=r, column=0, sticky="e", padx=10, pady=5)
+
+        def add_entry(r):
+            entry = tk.Entry(content_frame, bg=baby_pink, fg=fg_color, font=("Arial", 11), relief="groove", bd=2)
+            entry.grid(row=r, column=1, sticky="w", padx=10, pady=5)
+            return entry
+
+        
+        add_label("Student Number:", row)
+
+        try: #dapat wala sa org ung iccall niya
+            cursor.execute(""" 
+                SELECT student_num FROM MEMBER 
+                WHERE student_num NOT IN (
+                    SELECT student_num FROM SERVES WHERE org_id = %s
+                )
+                """, (org_id,))
+            students = [row[0] for row in cursor.fetchall()]
+        except mysql.connector.Error as e:
+            messagebox.showerror("Database Error", f"Failed to load student numbers: {e}")
+            students = []
+
+        student_num_var = tk.StringVar()
+        student_num_dropdown = ttk.Combobox(content_frame, textvariable=student_num_var, values=students, state="readonly",
+                                            font=("Arial", 11))
+        student_num_dropdown.grid(row=row, column=1, sticky="w", padx=10, pady=5)
+        entries["Student Number"] = student_num_dropdown
         row += 1
 
-        # role
-        tk.Label(content_frame, text="Role", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        role_entry = tk.Entry(content_frame)
-        role_entry.grid(row=row, column=1, pady=2)
+        # Role
+        add_label("Role:", row)
+        role_entry = add_entry(row)
         entries["Role"] = role_entry
         row += 1
 
-        # committee
-        tk.Label(content_frame, text="Committee", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        committee_entry = tk.Entry(content_frame)
-        committee_entry.grid(row=row, column=1, pady=2)
+        # Committee
+        add_label("Committee:", row)
+        committee_entry = add_entry(row)
         entries["Committee"] = committee_entry
         row += 1
 
-        # status
-        tk.Label(content_frame, text="Status (Active/Inactive/Expelled/Suspended/Alumni)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        status_entry = tk.Entry(content_frame)
-        status_entry.grid(row=row, column=1, pady=2)
+        # Status (enum)
+        add_label("Status (Active/Inactive/Expelled/Suspended/Alumni):", row)
+        status_entry = add_entry(row)
         entries["Status"] = status_entry
         row += 1
 
-        # academic year
-        tk.Label(content_frame, text="Academic Year (e.g. 2024-2025)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        acad_year_entry = tk.Entry(content_frame)
-        acad_year_entry.grid(row=row, column=1, pady=2)
+        # Academic Year
+        add_label("Academic Year (e.g. 2024-2025):", row)
+        acad_year_entry = add_entry(row)
         entries["Academic Year"] = acad_year_entry
         row += 1
 
-
-
-        # semester
-        tk.Label(content_frame, text="Semester (1st/2nd/Midyear)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
-        sem_entry = tk.Entry(content_frame)
-        sem_entry.grid(row=row, column=1, pady=2)
+        # Semester (enum)
+        add_label("Semester (1st/2nd/Midyear):", row)
+        sem_entry = add_entry(row)
         entries["Semester"] = sem_entry
         row += 1
 
-        def submit_membership():
-            data = {k: e.get().strip() for k, e in entries.items()}
+        # Submit button
+        submit_btn = tk.Button(content_frame, text="Submit", bg=baby_blue, fg=fg_color, font=("Arial", 12, "bold"), relief="raised", bd=3)
+        submit_btn.grid(row=row, column=0, columnspan=2, pady=15, ipadx=10, ipady=5)
 
-            # validate required
+        def submit_membership():
+            data = {k: (e.get().strip() if hasattr(e, "get") else "") for k, e in entries.items()}
+
+            # Validate required fields
             for field in entries:
                 if not data[field]:
                     messagebox.showwarning("Missing Input", f"{field} is required.")
                     return
 
-            # validate status and semester enums
+            # Validate enums
             valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
             valid_sem = ["1st", "2nd", "Midyear"]
 
             if data["Status"] not in valid_status:
-                messagebox.showwarning("Invalid Input", "Invalid status. Must be one of: " + ", ".join(valid_status))
+                messagebox.showwarning("Invalid Input", f"Invalid status. Must be one of: {', '.join(valid_status)}")
                 return
 
             if data["Semester"] not in valid_sem:
-                messagebox.showwarning("Invalid Input", "Invalid semester. Must be one of: " + ", ".join(valid_sem))
+                messagebox.showwarning("Invalid Input", f"Invalid semester. Must be one of: {', '.join(valid_sem)}")
                 return
 
+            # Check if student number exists in MEMBER table (extra safety)
+            try:
+                cursor.execute("SELECT student_num FROM MEMBER WHERE student_num = %s", (data["Student Number"],))
+                result = cursor.fetchone()
+                if not result:
+                    messagebox.showerror("Invalid Student Number", "The provided Student Number does not exist in the MEMBER database.")
+                    return
+            except mysql.connector.Error as e:
+                messagebox.showerror("Database Error", f"Failed to verify student number: {e}")
+                return
+
+            # Insert membership record
             try:
                 sql = """INSERT INTO SERVES 
                         (student_num, org_id, role, committee, status, academic_year, academic_sem)
@@ -1120,14 +1164,19 @@ def UI():
                 conn.commit()
                 messagebox.showinfo("Success", "Membership record added successfully!")
 
-                for entry in entries.values():
-                    entry.delete(0, tk.END)
+                # Clear inputs after success
+                for e in entries.values():
+                    if hasattr(e, "set"):  # For Combobox
+                        e.set("")
+                    else:
+                        e.delete(0, tk.END)
 
             except mysql.connector.Error as e:
                 messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Submit", bg="#FFD6E8", command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
+        submit_btn.config(command=submit_membership)
+
 
     def DeleteMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
@@ -1462,6 +1511,7 @@ def UI():
         text_area.config(state='disabled')
 
 
+   
     def run_query1(content_frame, org_id, cursor):
         for widget in content_frame.winfo_children():
             widget.destroy()
@@ -1483,7 +1533,6 @@ def UI():
             messagebox.showinfo("Query", "No data found.")
             return
 
-        
         content_frame.configure(bg='#D6F0FF')
         style = ttk.Style()
         style.theme_use('clam')
@@ -1498,9 +1547,9 @@ def UI():
                         foreground="#000000",
                         font=('Segoe UI', 10, 'bold'))
 
-        tree = ttk.Treeview(content_frame, columns=( # for sa actual better table presenter
-            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee"
-        ), show='headings')
+        tree = ttk.Treeview(content_frame, columns=(
+            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Delete"
+        ), show='headings', selectmode='none') 
 
         columns = {
             "Stud No": 80,
@@ -1510,24 +1559,54 @@ def UI():
             "Sex": 50,
             "Course": 150,
             "Year": 60,
-            "Committee": 120
+            "Committee": 120,
+            "Delete": 80
         }
 
         for col, width in columns.items():
             tree.heading(col, text=col)
-            tree.column(col, width=width, anchor='w')
+            tree.column(col, width=width, anchor='center' if col=="Delete" else 'w')
 
         for r in rows:
             name = f"{r[1]} {r[2]}".strip()
-            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8])
+            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Delete")
             tree.insert("", "end", values=values)
 
-        
         vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
         tree.configure(yscrollcommand=vsb.set)
         tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
         vsb.pack(side='right', fill='y')
-        
+
+        def on_tree_click(event):
+            region = tree.identify("region", event.x, event.y)
+            if region != "cell":
+                return
+            col = tree.identify_column(event.x)
+            if col != f"#{len(columns)}":
+                return
+
+            row_id = tree.identify_row(event.y)
+            if not row_id:
+                return
+
+            values = tree.item(row_id, "values")
+            student_num = values[0]
+
+            confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
+            if not confirm:
+                return
+
+            try:
+                cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
+                conn.commit()
+                messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
+                run_query1(content_frame, org_id, cursor)  # refresh table
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
+                conn.rollback()
+
+        tree.bind("<Button-1>", on_tree_click)
+
     def query2(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
