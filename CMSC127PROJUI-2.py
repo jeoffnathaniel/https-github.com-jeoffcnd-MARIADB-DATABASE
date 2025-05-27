@@ -24,7 +24,7 @@ def UI():
     buttonclickedactive = "#FFC8E7"
 
 
-    def show_login_register(buttonbackground, buttonfont, buttonclickedactive):
+    def show_login_register():
             for widget in root.winfo_children():
                 widget.destroy()
 
@@ -194,14 +194,10 @@ def UI():
 
     def show_login_screen(root):
         root.configure(bg="#FAFCFF")
-        buttonbackground = "#CAE3FF"  
-        buttonfont = "black"
-        buttonclickedactive = "#FFD6E8" 
-
 
         for widget in root.winfo_children():
             widget.destroy()
-        show_login_register(buttonbackground, buttonfont, buttonclickedactive)
+        show_login_register()
 
         
     #ORG VIEW
@@ -599,7 +595,7 @@ def UI():
         load_content(welcome_view, content, student_num)
 
     # show login/register at start
-    show_login_register(buttonbackground, buttonfont, buttonclickedactive)
+    show_login_register()
 
 
     # modify to show only for specific org
