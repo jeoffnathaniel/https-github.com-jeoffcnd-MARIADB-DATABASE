@@ -3,6 +3,8 @@ from datetime import datetime
 import tkinter as tk
 from tkinter import simpledialog, scrolledtext, messagebox
 
+
+# i think mas okay if button like ung sa report 1 and 2 provided ng program (APPLIED SA OTHER REPORTS)
 # Connect once globally, reuse connection and cursor
 try:
     conn = mysql.connector.connect(
@@ -809,7 +811,6 @@ def UI():
         select_from_list("Select Organization", "Choose Organization ID:", org_ids, callback)
         
     def get_academic_years(callback):
-        # Example: fetch distinct academic years from SERVES table
         try:
             cursor.execute("SELECT DISTINCT academic_year FROM SERVES ORDER BY academic_year DESC")
             years = [row[0] for row in cursor.fetchall()]
@@ -852,8 +853,13 @@ def UI():
     # 3. View a member’s unpaid fees for all their orgs
     def report3():
         studno = simpledialog.askstring("Input", "Enter member's student number:")
-        if not studno:
+        
+
+        if studno is None or studno == "":
+            messagebox.showinfo("Info", "Do not put empty")
             return
+        
+    
         query = """
         SELECT f.org_id, s.academic_year, s.academic_sem, f.amount, f.payment_deadline
         FROM FEE f
@@ -861,29 +867,21 @@ def UI():
         WHERE f.student_num = %s
         AND f.date_paid IS NULL
         """
+        
+        
         result = run_query(query, (studno,))
+        
+        if result == "No results found.":
+            messagebox.showinfo("Result", "No unpaid fees found for that student.")
+            return
+        
         display_result(result)
+
 
 
     # 4. View all executive committee members of a given org and academic year with specific roles
     def report4():
-        org_id = simpledialog.askstring("Input", "Enter organization ID:")
-        acad_year = simpledialog.askstring("Input", "Enter academic year (e.g. 2024-2025):")
-        exec_roles = simpledialog.askstring("Input", "Enter executive roles (comma separated, e.g. President,Vice President):")
-        if not (org_id and acad_year and exec_roles):
-            return
-        roles_list = [role.strip() for role in exec_roles.split(",")]
-        placeholders = ",".join(["%s"] * len(roles_list))
-        query = f"""
-        SELECT m.student_num, m.fname, m.lname, s.role, s.academic_year
-        FROM MEMBER m JOIN SERVES s ON m.student_num = s.student_num
-        WHERE s.org_id = %s
-        AND s.academic_year = %s
-        AND s.role IN ({placeholders})
-        """
-        params = (org_id, acad_year, *roles_list)
-        result = run_query(query, params)
-        display_result(result)
+        return
 
 
     # 5. View all members with a given role (e.g. President) for all academic years in reverse chronological order
@@ -944,8 +942,7 @@ def UI():
         WHERE s.org_id = %s
         GROUP BY s.status
         """
-        # Note: MySQL doesn't support LIMIT in CTEs prior to 8.0.13 — 
-        # If using older version, you might need different approach.
+        
         result = run_query(query, (org_id, n_semesters, org_id))
         display_result(result)
 
