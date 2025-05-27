@@ -17,7 +17,7 @@ How to Use:
 In the MariaDB Terminal:
 1. Locate membership_system.sql
 2. Log in with the root user
-3. Create database with "source membership_system.sql"
+3. Create database with "source membership_system.sql;"
 4. Create a new user with "CREATE USER '127project'@'localhost' IDENTIFIED BY '127';"
 5. Give full access to membership_system database with "GRANT ALL PRIVILEGES ON membership_system.* TO '127project'@'localhost';"
 6. Apply changes with "FLUSH PRIVILEGES;"

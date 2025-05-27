@@ -63,23 +63,23 @@ INSERT INTO MEMBER VALUES
 ('2022-00006', 'business_minded_guy', 'hashedpass12', 'Patrick', NULL, 'Starfish', 'BS Business Administration', 'M');
 
 
-
 INSERT INTO ORGANIZATION VALUES
 ('ORG001', 'comscicuteaw', 'orgpass1', 'Computer Science Cuties'),
 ('ORG002', 'hellow127_nanaman', 'orgpass2', 'Hello 127 Guild'),
 ('ORG003', 'smapsarap', 'orgpass2', 'SMAP ORG');
 
+
 INSERT INTO FEE VALUES
-('FEE005', 'Membership fee', 145.00, '2024-06-15', '2025-06-14', '2023-00007', 'ORG002'),
-('FEE006', 'Event fee', 180.00, '2023-07-01', '2023-07-15', '2023-00008', 'ORG004'),
-('FEE007', 'Late payment', 120.00, NULL, '2023-05-20', '2023-00009', 'ORG002'), 
-('FEE008', 'Membership fee', 155.00, '2024-08-10', '2025-08-09', '2023-00010', 'ORG005'),
-('FEE009', 'Event fee', 210.00, '2023-09-12', '2023-09-25', '2023-00011', 'ORG003'),
-('FEE010', 'Late payment', 130.00, '2023-10-05', '2025-10-04', '2023-00012', NULL),
-('FEE011', 'Membership fee', 140.00, '2024-11-20', '2025-11-19', '2023-00013', 'ORG001'),
-('FEE012', 'Event fee', 190.00, NULL, '2023-12-01', '2023-00014', 'ORG004'),
-('FEE013', 'Late payment', 135.00, '2023-03-30', '2025-03-29', '2023-00015', 'ORG005'),
-('FEE014', 'Membership fee', 148.00, '2024-01-10', '2025-01-09', '2023-00016', 'ORG003');
+('FEE005', 'Membership fee', 145.00, '2024-06-15', '2025-06-14', '2023-00006', 'ORG002'),
+('FEE006', 'Event fee', 180.00, '2023-07-01', '2023-07-15', '2023-00005', 'ORG003'),
+('FEE007', 'Late payment', 120.00, NULL, '2023-05-20', '2023-00004', 'ORG002'), 
+('FEE008', 'Membership fee', 155.00, '2024-08-10', '2025-08-09', '2023-00003', 'ORG003'),
+('FEE009', 'Event fee', 210.00, '2023-09-12', '2023-09-25', '2023-00002', 'ORG003'),
+('FEE010', 'Late payment', 130.00, '2023-10-05', '2025-10-04', '2023-00001', 'ORG003'),
+('FEE011', 'Membership fee', 140.00, '2024-11-20', '2025-11-19', '2023-00004', 'ORG001'),
+('FEE012', 'Event fee', 190.00, NULL, '2023-12-01', '2023-00006', 'ORG002'),
+('FEE013', 'Late payment', 135.00, '2023-03-30', '2025-03-29', '2023-00005', 'ORG002'),
+('FEE014', 'Membership fee', 148.00, '2024-01-10', '2025-01-09', '2023-00002', 'ORG003');
 
 
 INSERT INTO SERVES VALUES
