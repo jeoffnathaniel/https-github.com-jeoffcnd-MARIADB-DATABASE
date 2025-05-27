@@ -7,12 +7,11 @@ from tkinter import ttk
 
 conn = mysql.connector.connect(
     host="localhost",
-    user="trial",
-    password="trialpw",
-    database="trial"
+    user="127project",
+    password="127",
+    database="membership_system"
 )
 cursor = conn.cursor()
-
 
 
 def UI():
@@ -20,12 +19,12 @@ def UI():
     root.title("Membership Management System")
     root.geometry("1420x720")
     root.configure(bg="#FAFCFF")
-    buttonbackground = "#A8D0FF"
+    buttonbackground = "#D7F1FF"
     buttonfont = "black"
-    buttonclickedactive = "#FFD0F6"
+    buttonclickedactive = "#FFC8E7"
 
 
-    def show_login_register():
+    def show_login_register(buttonbackground, buttonfont, buttonclickedactive):
             for widget in root.winfo_children():
                 widget.destroy()
 
@@ -68,7 +67,7 @@ def UI():
                     widget.destroy()
 
                 root.title("Add Organization")
-                root.geometry("300x400")
+                root.geometry("1420x720")
                 root.configure(bg="#FAFCFF")
 
                 tk.Label(root, text="Organization ID", font=("Arial", 12), bg="#FAFCFF", fg="black").pack(pady=5)
@@ -123,7 +122,7 @@ def UI():
                     widget.destroy()
 
                 root.title("Add Member")
-                root.geometry("400x600")
+                root.geometry("1420x720")
                 root.configure(bg="#FAFCFF")
 
                 entries = {}
@@ -191,14 +190,14 @@ def UI():
 
     def show_login_screen(root):
         root.configure(bg="#FAFCFF")
-        buttonbackground = "#A8D0FF"  
+        buttonbackground = "#CAE3FF"  
         buttonfont = "black"
-        buttonclickedactive = "#FFD0F6" 
+        buttonclickedactive = "#FFD6E8" 
 
 
         for widget in root.winfo_children():
             widget.destroy()
-        show_login_register()
+        show_login_register(buttonbackground, buttonfont, buttonclickedactive)
 
         
     #ORG VIEW
@@ -208,7 +207,7 @@ def UI():
         root.configure(bg="#FAFCFF")
 
         #sidebar and content layout
-        sidebar = tk.Frame(root, bg="#FFE8FB", width=200)
+        sidebar = tk.Frame(root, bg="#FFFFFF", width=200)
         sidebar.pack(side="left", fill="y")
 
         content = tk.Frame(root, bg="#FAFCFF")
@@ -222,8 +221,6 @@ def UI():
             view_func(*args)
 
         #each content view as a function
-        def view_all_members(content, org_id):
-            ViewAllMembers(content, org_id)  
 
         def view_all_fees(content, org_id):
             ViewAllFee(content, org_id)
@@ -256,10 +253,10 @@ def UI():
             for widget in content.winfo_children():
                 widget.destroy()
 
-            selection_frame = tk.Frame(content)
+            selection_frame = tk.Frame(content, bg="#D6F0FF")
             selection_frame.pack(pady=10)
 
-            tk.Label(selection_frame, text="Select Academic Year:", font=('Arial', 11, 'bold')).pack(pady=5)
+            tk.Label(selection_frame, text="Select Academic Year:", bg='#D6F0FF', font=('Arial', 11, 'bold')).pack(pady=5)
 
             try:
                 cursor.execute("""
@@ -280,26 +277,26 @@ def UI():
             #create a button for each academic year
             for year_tuple in years:
                 year = year_tuple[0]
-                tk.Button(selection_frame, text=year, width=20,
+                tk.Button(selection_frame, text=year, width=20, bg="#FFD6E8",
                         command=lambda y=year: query4(content, org_id, y)).pack(pady=2)
 
         def startquery5(content, org_id):
             query5(content, org_id)
 
         def startquery6(content, org_id):
-            # Clear content and set background color
+            #clear content and set background color
             for widget in content.winfo_children():
                 widget.destroy()
             content.configure(bg='#D6F0FF')
 
-            # Labels for selection instructions
+            #labels for selection instructions
             label_sem = tk.Label(content, text="Select Academic Semester:", font=('Segoe UI', 10), bg='#D6F0FF', fg='#000000')
             label_sem.grid(row=0, column=0, sticky="w", pady=2)
 
             label_year = tk.Label(content, text="Select Academic Year:", font=('Segoe UI', 10), bg='#D6F0FF', fg='#000000')
             label_year.grid(row=2, column=0, sticky="w", pady=10)
 
-            # Fetch semesters
+            #fetch semesters
             try:
                 cursor.execute("""
                     SELECT DISTINCT academic_sem 
@@ -318,7 +315,7 @@ def UI():
                 semesters = []
                 messagebox.showerror("Error", f"Failed to fetch semesters:\n{e}")
 
-            # Fetch years
+            #fetch years
             try:
                 cursor.execute("""
                     SELECT DISTINCT academic_year 
@@ -359,10 +356,8 @@ def UI():
             year_buttons_frame.grid(row=3, column=0, sticky="ew", pady=2)
             year_buttons_frame.grid_columnconfigure(0, weight=1)
 
-            # Semester buttons
             sem_buttons = []
             if semesters:
-                # Use pack inside frame with center alignment
                 for sem in semesters:
                     btn = tk.Button(sem_buttons_frame, text=sem, width=10,
                                     bg="#FFD6E8", fg="#000000",
@@ -373,7 +368,7 @@ def UI():
             else:
                 tk.Label(sem_buttons_frame, text="No semester available", font=('Segoe UI', 10), bg='#D6F0FF', fg='#000000').pack(pady=2)
 
-            # Year buttons
+            #year buttons
             year_buttons = []
             if years:
                 for year in years:
@@ -400,7 +395,7 @@ def UI():
             submit_btn.grid(row=4, column=0, pady=10)
 
         def query6(content, org_id, acad_sem, acad_year):
-            # Clear previous widgets from row 5 and below
+            #clear previous widgets from row 5 and below
             for widget in content.winfo_children():
                 info = widget.grid_info()
                 if info and int(info["row"]) >= 5:
@@ -542,7 +537,7 @@ def UI():
         root.configure(bg="#FAFCFF")
 
         # sidebar and content layout
-        sidebar = tk.Frame(root, bg="#FFE8FB", width=200)
+        sidebar = tk.Frame(root, bg="#FFFFFF", width=200)
         sidebar.pack(side="left", fill="y")
 
         content = tk.Frame(root, bg="#FAFCFF")
@@ -600,7 +595,7 @@ def UI():
         load_content(welcome_view, content, student_num)
 
     # show login/register at start
-    show_login_register()
+    show_login_register(buttonbackground, buttonfont, buttonclickedactive)
 
 
     # modify to show only for specific org
@@ -749,7 +744,7 @@ def UI():
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        tk.Label(content_frame, text="Fee ID to Delete").grid(row=0, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Fee ID to Delete", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
         fee_id_entry = tk.Entry(content_frame)
         fee_id_entry.grid(row=0, column=1, pady=2)
 
@@ -782,22 +777,22 @@ def UI():
                 messagebox.showerror("Error", f"Failed to delete fee: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
  
     def UpdateFee(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
         #hold list of members
-        member_frame = tk.Frame(content_frame)
+        member_frame = tk.Frame(content_frame, bg="#D6F0FF")
         member_frame.pack(pady=10)
 
         #hold list of fees
-        fee_frame = tk.Frame(content_frame)
+        fee_frame = tk.Frame(content_frame, bg="#D6F0FF")
         fee_frame.pack(pady=10)
 
         #hold form
-        form_frame = tk.Frame(content_frame)
+        form_frame = tk.Frame(content_frame, bg="#D6F0FF")
         form_frame.pack(pady=10)
 
         #show list of members using 
@@ -818,10 +813,10 @@ def UI():
 
         for m in members:
             label = f"{m[1]} {m[2]}"
-            tk.Button(member_frame, text=label, width=30,
+            tk.Button(member_frame, text=label, width=30, bg="#FFD6E8",
                     command=lambda sn=m[0]: show_fees(sn)).pack(pady=2)
 
-        # Step 2: Show fees for selected member
+        #show fees for selected member
         def show_fees(student_num):
             for widget in fee_frame.winfo_children():
                 widget.destroy()
@@ -849,13 +844,13 @@ def UI():
                 frame = tk.Frame(fee_frame)
                 frame.pack(fill='x', pady=2)
 
-                btn = tk.Button(frame, text=f"Fee ID: {fee[0]}", width=15,
+                btn = tk.Button(frame, text=f"Fee ID: {fee[0]}", width=15, bg="#FFD6E8",
                                 command=lambda fid=fee[0]: show_fee_form(fid))
                 btn.pack(side='left', padx=5)
 
                 tk.Label(frame, text=fee[1], anchor='w').pack(side='left', padx=5)
 
-        # Step 3: Show edit form for selected fee
+        #show edit form for selected fee
         def show_fee_form(fee_id):
             for widget in form_frame.winfo_children():
                 widget.destroy()
@@ -884,13 +879,13 @@ def UI():
             entries = {}
 
             for i, (label, value) in enumerate(fields):
-                tk.Label(form_frame, text=label, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=5, pady=4)
+                tk.Label(form_frame, text=label, font=("Arial", 11), bg="#D6F0FF").grid(row=i, column=0, sticky="e", padx=5, pady=4)
                 entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
                 entry.insert(0, value)
                 entry.grid(row=i, column=1, padx=5, pady=4)
                 entries[label] = entry
 
-            # Step 4: Update logic
+            #update logic
             def submit_fee_update():
                 try:
                     amount = float(entries["Amount"].get().strip())
@@ -910,7 +905,7 @@ def UI():
                     messagebox.showerror("Error", f"Update failed:\n{e}")
 
             # Submit button
-            tk.Button(form_frame, text="Update", bg="#D1E7DD", font=("Arial", 11, "bold"),
+            tk.Button(form_frame, text="Update", bg="#FFD6E8", font=("Arial", 11, "bold"),
                     command=submit_fee_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
 
     def ValidateDate(date_text):
@@ -933,42 +928,42 @@ def UI():
         row = 0
 
         #fee id
-        tk.Label(content_frame, text="Fee ID").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Fee ID", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         fee_id_entry = tk.Entry(content_frame)
         fee_id_entry.grid(row=row, column=1, pady=2)
         entries["Fee ID"] = fee_id_entry
         row += 1
 
         #fee description
-        tk.Label(content_frame, text="Fee Description").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Fee Description", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         fee_description_entry = tk.Entry(content_frame)
         fee_description_entry.grid(row=row, column=1, pady=2)
         entries["Fee Description"] = fee_description_entry
         row += 1
 
         #fee amount
-        tk.Label(content_frame, text="Fee Amount (numeric)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Fee Amount (numeric)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         fee_amount_entry = tk.Entry(content_frame)
         fee_amount_entry.grid(row=row, column=1, pady=2)
         entries["Fee Amount"] = fee_amount_entry
         row += 1
 
         #date paid
-        tk.Label(content_frame, text="Date Paid (YYYY-MM-DD)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Date Paid (YYYY-MM-DD)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         date_paid_entry = tk.Entry(content_frame)
         date_paid_entry.grid(row=row, column=1, pady=2)
         entries["Date Paid"] = date_paid_entry
         row += 1
 
         #payment deadline
-        tk.Label(content_frame, text="Payment Deadline (YYYY-MM-DD)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Payment Deadline (YYYY-MM-DD)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         payment_deadline_entry = tk.Entry(content_frame)
         payment_deadline_entry.grid(row=row, column=1, pady=2)
         entries["Payment Deadline"] = payment_deadline_entry
         row += 1
 
         #student number
-        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         student_num_entry = tk.Entry(content_frame)
         student_num_entry.grid(row=row, column=1, pady=2)
         entries["Student Number"] = student_num_entry
@@ -1040,7 +1035,7 @@ def UI():
                 conn.rollback()
 
         #button to confirm and add fee
-        tk.Button(content_frame, text="Submit", font=("Arial, 12"), command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Submit", bg="#FFD6E8", command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
 
     def AddMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
@@ -1050,35 +1045,35 @@ def UI():
         row = 0
 
         # student number
-        tk.Label(content_frame, text="Student Number").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         student_num_entry = tk.Entry(content_frame)
         student_num_entry.grid(row=row, column=1, pady=2)
         entries["Student Number"] = student_num_entry
         row += 1
 
         # role
-        tk.Label(content_frame, text="Role").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Role", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         role_entry = tk.Entry(content_frame)
         role_entry.grid(row=row, column=1, pady=2)
         entries["Role"] = role_entry
         row += 1
 
         # committee
-        tk.Label(content_frame, text="Committee").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Committee", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         committee_entry = tk.Entry(content_frame)
         committee_entry.grid(row=row, column=1, pady=2)
         entries["Committee"] = committee_entry
         row += 1
 
         # status
-        tk.Label(content_frame, text="Status (Active/Inactive/Expelled/Suspended/Alumni)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Status (Active/Inactive/Expelled/Suspended/Alumni)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         status_entry = tk.Entry(content_frame)
         status_entry.grid(row=row, column=1, pady=2)
         entries["Status"] = status_entry
         row += 1
 
         # academic year
-        tk.Label(content_frame, text="Academic Year (e.g. 2024-2025)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Academic Year (e.g. 2024-2025)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         acad_year_entry = tk.Entry(content_frame)
         acad_year_entry.grid(row=row, column=1, pady=2)
         entries["Academic Year"] = acad_year_entry
@@ -1087,7 +1082,7 @@ def UI():
 
 
         # semester
-        tk.Label(content_frame, text="Semester (1st/2nd/Midyear)").grid(row=row, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Semester (1st/2nd/Midyear)", bg='#D6F0FF').grid(row=row, column=0, sticky="e", pady=2)
         sem_entry = tk.Entry(content_frame)
         sem_entry.grid(row=row, column=1, pady=2)
         entries["Semester"] = sem_entry
@@ -1132,13 +1127,13 @@ def UI():
                 messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Submit", font=("Arial, 12"), command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Submit", bg="#FFD6E8", command=submit_membership).grid(row=row, column=0, columnspan=2, pady=10)
 
     def DeleteMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        tk.Label(content_frame, text="Student Number").grid(row=0, column=0, sticky="e", pady=2)
+        tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
         student_num_entry = tk.Entry(content_frame)
         student_num_entry.grid(row=0, column=1, pady=2)
 
@@ -1164,14 +1159,14 @@ def UI():
                 messagebox.showerror("Database Error", f"Failed to delete membership record: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
+        tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
     #function for editing membership record, ask for acad year, sem, and student num, fetch the modify
     def UpdateMembership(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        selection_frame = tk.Frame(content_frame)
+        selection_frame = tk.Frame(content_frame, bg="#D6F0FF")
         selection_frame.pack(pady=10)
 
         form_frame = tk.Frame(content_frame)
@@ -1185,7 +1180,7 @@ def UI():
             messagebox.showerror("Error", f"Could not load academic years:\n{e}")
             return
 
-        tk.Label(selection_frame, text="Select Academic Year:", font=('Arial', 11, 'bold')).pack()
+        tk.Label(selection_frame, text="Select Academic Year:", bg='#D6F0FF', font=('Arial', 11, 'bold')).pack()
         
         #select sem from chosen year
         def show_semesters(selected_year):
@@ -1203,11 +1198,11 @@ def UI():
 
             tk.Label(selection_frame, text="Select Semester:", font=('Arial', 11, 'bold')).pack()
             for sem in semesters:
-                tk.Button(selection_frame, text=sem, width=20,
+                tk.Button(selection_frame, text=sem, width=20, bg="#FFD6E8",
                         command=lambda s=sem, y=selected_year: show_students(y, s)).pack(pady=2)
 
         for year in years:
-            tk.Button(selection_frame, text=year, width=20,
+            tk.Button(selection_frame, text=year, width=20, bg="#FFD6E8",
                     command=lambda y=year: show_semesters(y)).pack(pady=2)
 
         #select student number from chosen sem and year
@@ -1236,7 +1231,7 @@ def UI():
 
             for s in students:
                 label = f"{s[1]} {s[2]}"  # Only first and last name shown
-                tk.Button(selection_frame, text=label, width=35,
+                tk.Button(selection_frame, text=label, width=35, bg="#FFD6E8",
                         command=lambda sn=s[0], y=selected_year, sem=selected_sem: edit_form(sn, y, sem)).pack(pady=2)
 
         #show edit form for membership
@@ -1660,7 +1655,7 @@ def UI():
             btn = tk.Button(year_buttons_frame,
                             text=year,
                             command=lambda y=year: on_year_selected(y),
-                            bg='#AEDFF7',
+                            bg='#FFD6E8',
                             fg='black',
                             font=('Segoe UI', 9, 'bold'),
                             relief='ridge',
@@ -1786,7 +1781,7 @@ def UI():
                         foreground="#000000",
                         font=('Segoe UI', 10, 'bold'))
 
-        btn_bg = "#FFB6C1" 
+        btn_bg = "#FFD6E8" 
         btn_fg = "#131313" 
         btn_active_bg = "#FF8DAA"
         btn_font = ('Segoe UI', 10, 'bold')
@@ -1800,7 +1795,7 @@ def UI():
                 widget.destroy()
 
             if not rows: # if walang laman, ibig sabihin wala
-                tk.Label(results_frame, text="No executive committee members found.",
+                tk.Label(results_frame, text="No executive committee members found.",  bg="#D6F0FF",
                         font=('Segoe UI', 10)).pack(pady=10)
                 return
 
@@ -1893,7 +1888,7 @@ def UI():
                         font=('Segoe UI', 10, 'bold'))
 
         
-        btn_bg = "#FFB6C1"
+        btn_bg = "#FFD6E8"
         btn_fg = "#131313"
         btn_active_bg = "#FF8DAA"  
         btn_font = ('Segoe UI', 10, 'bold')
@@ -2115,7 +2110,7 @@ def UI():
                         background="#D6F0FF", 
                         foreground="#000000", 
                         font=('Segoe UI', 11, 'bold'))
-        style.map('Treeview', background=[('selected', '#FFB6C1')], foreground=[('selected', '#000000')])
+        style.map('Treeview', background=[('selected', '#FFD6E8')], foreground=[('selected', '#000000')])
         
 
         def display_result(counts, active_pct, inactive_pct):
@@ -2204,7 +2199,7 @@ def UI():
         date_entry.pack(pady=5, fill='x')
 
        
-        btn_bg = "#FFB6C1" 
+        btn_bg = "#D6F0FF"
         btn_fg = "#131313"  
         btn_active_bg = "#FF8DAA"  
         btn_font = ('Segoe UI', 10, 'bold')
@@ -2300,7 +2295,7 @@ def UI():
                             relief=tk.SOLID, borderwidth=1)
         date_entry.pack(pady=5, fill='x')
 
-        btn_bg = "#FFB6C1"
+        btn_bg="#D6F0FF"
         btn_fg = "#131313"
         btn_active_bg = "#FF8DAA"
         btn_font = ('Segoe UI', 10, 'bold')
@@ -2402,7 +2397,7 @@ def UI():
 
         label_font = ("Segoe UI", 13)
         btn_font = ('Segoe UI', 10, 'bold')
-        btn_bg = "#FFB6C1"
+        btn_bg = "#FFD6E8"
         btn_fg = "#131313"
         btn_active_bg = "#FF8DAA"
 
