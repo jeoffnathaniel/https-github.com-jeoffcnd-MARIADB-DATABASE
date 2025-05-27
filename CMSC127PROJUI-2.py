@@ -640,29 +640,81 @@ def UI():
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        sql = """
-        SELECT fee_id, description, amount, date_paid, payment_deadline, student_num
-        FROM FEE
-        WHERE org_id = %s
-        """
-        cursor.execute(sql, (org_id,))
-        rows = cursor.fetchall()
-
-        if not rows:
-            messagebox.showinfo("Fees", "No fees found.")
+        try:
+            sql = """
+            SELECT fee_id, description, amount, date_paid, payment_deadline, student_num
+            FROM FEE
+            WHERE org_id = %s
+            """
+            cursor.execute(sql, (org_id,))
+            rows = cursor.fetchall()
+        except Exception as e:
+            tk.Label(
+                content_frame,
+                text=f"Failed to load fees:\n{e}",
+                font=("Segoe UI", 11, "bold"),
+                fg="red",
+                bg="#FFF0F5"
+            ).pack(pady=10)
             return
 
-        header = f"{'Fee ID':<8} | {'Description':<25} | {'Amount':<8} | {'Date Paid':<12} | {'Deadline':<12} | {'Student Number':<15}\n"
-        separator = "-" * len(header) + "\n"
-        display = header + separator
+        if not rows:
+            tk.Label(
+                content_frame,
+                text="No fees found.",
+                font=("Segoe UI", 11, "bold"),
+                fg="#007083",
+                bg="#EAF9FF"
+            ).pack(pady=10)
+            return
+
+        content_frame.configure(bg="#D6F0FF")
+
+        style = ttk.Style()
+        style.theme_use('clam')
+        style.configure("Treeview",
+                        background="#FFD6E8",
+                        foreground="#000000",
+                        fieldbackground="#FFD6E8",
+                        rowheight=25,
+                        font=('Segoe UI', 10))
+        style.configure("Treeview.Heading",
+                        background="#D6F0FF",
+                        foreground="#000000",
+                        font=('Segoe UI', 10, 'bold'))
+
+        tree = ttk.Treeview(content_frame, columns=(
+            "Fee ID", "Description", "Amount", "Date Paid", "Deadline", "Student Number"
+        ), show='headings')
+
+        columns = {
+            "Fee ID": 80,
+            "Description": 200,
+            "Amount": 80,
+            "Date Paid": 100,
+            "Deadline": 100,
+            "Student Number": 130
+        }
+
+        for col, width in columns.items():
+            tree.heading(col, text=col)
+            tree.column(col, width=width, anchor='w')
 
         for r in rows:
-            display += f"{str(r[0]):<8} | {str(r[1]):<25} | {str(r[2]):<8} | {str(r[3]):<12} | {str(r[4]):<12} | {str(r[5]):<15}\n"
+            fee_id = str(r[0])
+            desc = r[1]
+            amount = f"₱{r[2]:,.2f}"
+            date_paid = r[3].strftime("%Y-%m-%d") if r[3] else "N/A"
+            deadline = r[4].strftime("%Y-%m-%d") if r[4] else "N/A"
+            student_num = r[5]
+            values = (fee_id, desc, amount, date_paid, deadline, student_num)
+            tree.insert("", "end", values=values)
 
-        text_widget = tk.Text(content_frame, wrap='none', height=20, width=90)
-        text_widget.insert('1.0', display)
-        text_widget.configure(state='disabled', font=('Courier New', 10))
-        text_widget.pack(fill='both', expand=True)
+        vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=vsb.set)
+        tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
+        vsb.pack(side='right', fill='y')
+
 
     # modify to show only for specific org
     def ViewAllServes(content_frame, org_id):
@@ -977,8 +1029,9 @@ def UI():
             fee_description = data["Fee Description"] if data["Fee Description"] != "" else None
 
             try:
-                sql = """INSERT INTO FEE (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)"""
+                sql = """INSERT INTO FEE (fee_id, description, amount, date_paid, payment_deadline, student_num, org_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)"""
+
                 cursor.execute(sql, (fee_id, fee_description, fee_amount, date_paid, deadline, student_num, org_id))
                 conn.commit()
                 messagebox.showinfo("Success", "Fee added successfully!")
