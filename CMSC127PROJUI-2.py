@@ -1026,12 +1026,12 @@ def UI():
     #         tk.Button(form_frame, text="Update", bg="#FFD6E8", font=("Arial", 11, "bold"),
     #                 command=submit_fee_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
 
-    # def ValidateDate(date_text):
-    #     try:
-    #         datetime.strptime(date_text, "%Y-%m-%d")
-    #         return True
-    #     except ValueError:
-    #         return False
+    def ValidateDate(date_text):
+        try:
+            datetime.strptime(date_text, "%Y-%m-%d")
+            return True
+        except ValueError:
+            return False
 
 
     def AddFee(content_frame, org_id):
@@ -1087,10 +1087,10 @@ def UI():
         entries["Student Number"] = student_num_entry
         row += 1
 
-        #submit input to create fee
+        
         def submit_fee():
-            #gets the input without trailing spaces
-            data = {} #stores user input {field: input}
+            
+            data = {} 
             for key in entries:
                 data[key] = entries[key].get().strip()
 
