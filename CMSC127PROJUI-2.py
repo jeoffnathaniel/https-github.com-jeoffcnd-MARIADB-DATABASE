@@ -1316,20 +1316,51 @@ def UI():
             messagebox.showinfo("Query", "No data found.")
             return
 
-        
-        header = f"{'Stud No.':<12} | {'Name':<25} | {'Role':<25} | {'Status':<10} | {'Sex':<5} | {'Course':<30} | {'Year':<9} | {'Committee':<15}\n"
-        separator = "-" * len(header) + "\n"
-        display = header + separator
+        # Baby pink and blue theme
+        content_frame.configure(bg='#D6F0FF')
+        style = ttk.Style()
+        style.theme_use('clam')
+        style.configure("Treeview", 
+                        background="#FFD6E8",   # Baby pink
+                        foreground="#000000",
+                        fieldbackground="#FFD6E8",
+                        rowheight=25,
+                        font=('Segoe UI', 10))
+        style.configure("Treeview.Heading", 
+                        background="#D6F0FF",   # Baby blue
+                        foreground="#000000",
+                        font=('Segoe UI', 10, 'bold'))
+
+        tree = ttk.Treeview(content_frame, columns=(
+            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee"
+        ), show='headings')
+
+        columns = {
+            "Stud No": 80,
+            "Name": 160,
+            "Role": 120,
+            "Status": 80,
+            "Sex": 50,
+            "Course": 150,
+            "Year": 60,
+            "Committee": 120
+        }
+
+        for col, width in columns.items():
+            tree.heading(col, text=col)
+            tree.column(col, width=width, anchor='w')
 
         for r in rows:
             name = f"{r[1]} {r[2]}".strip()
-            display += f"{str(r[0]):<12} | {name:<25} | {str(r[3]):<25} | {str(r[4]):<10} | {str(r[5]):<5} | {str(r[6]):<30} | {str(r[7]):<6} | {str(r[8]):<15}\n"
+            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8])
+            tree.insert("", "end", values=values)
 
-        text_widget = scrolledtext.ScrolledText(content_frame, width=110, height=30, wrap='none')
-        text_widget.insert('1.0', display)
-        text_widget.configure(state='disabled', font=('Courier New', 10))
-        text_widget.pack(fill='both', expand=True)
-
+        # Scrollbar
+        vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=vsb.set)
+        tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
+        vsb.pack(side='right', fill='y')
+        
     def query2(content_frame, org_id):
 
         for widget in content_frame.winfo_children():
