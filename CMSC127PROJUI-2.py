@@ -247,7 +247,7 @@ def UI():
         def update_membership(content, org_id):
             UpdateMembership(content, org_id)
 
-        def startquery1(org_id):
+        def startquery1(content, org_id, cursor):
             run_query1(content, org_id, cursor)
         
         def startquery2(content, org_id):
@@ -482,17 +482,17 @@ def UI():
         # add all buttons
         # add_sidebar_button("View All Members", view_all_members, content, org_id)
         add_sidebar_button("View All Fees", view_all_fees, content, org_id)
-        add_sidebar_button("Add Fee", add_fee, content, org_id)
-        add_sidebar_button("Delete Fee", delete_fee, content, org_id)
-        add_sidebar_button("Update Fee", update_fee, content, org_id)
+        # add_sidebar_button("Add Fee", add_fee, content, org_id)
+        # add_sidebar_button("Delete Fee", delete_fee, content, org_id)
+        # add_sidebar_button("Update Fee", update_fee, content, org_id)
         # add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
-        add_sidebar_button("Add Membership Record", add_membership, content, org_id)
+        # add_sidebar_button("Add Membership Record", add_membership, content, org_id)
         # add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
-        add_sidebar_button("Update Membership Record", update_membership, content, org_id)
+        # add_sidebar_button("Update Membership Record", update_membership, content, org_id)
 
 
         # per queries
-        add_sidebar_button("View All Members", startquery1, org_id)
+        add_sidebar_button("View All Members", startquery1, content, org_id, cursor)
         add_sidebar_button("View Members With Debt", startquery2, content, org_id)
         add_sidebar_button("View Executive Committee Members", startquery4, content, org_id)
         add_sidebar_button("View Members By Role", startquery5, content, org_id)
@@ -633,291 +633,405 @@ def UI():
         text_widget.configure(state='disabled', font=('Courier New', 10))
         text_widget.pack(fill='both', expand=True)
 
-
-    # modify to show only for specific org
     def ViewAllFee(content_frame, org_id):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        try:
-            sql = """
-            SELECT fee_id, description, amount, date_paid, payment_deadline, student_num
-            FROM FEE
-            WHERE org_id = %s
-            """
-            cursor.execute(sql, (org_id,))
-            rows = cursor.fetchall()
-        except Exception as e:
-            tk.Label(
-                content_frame,
-                text=f"Failed to load fees:\n{e}",
-                font=("Segoe UI", 11, "bold"),
-                fg="red",
-                bg="#FFF0F5"
-            ).pack(pady=10)
-            return
-
-        if not rows:
-            tk.Label(
-                content_frame,
-                text="No fees found.",
-                font=("Segoe UI", 11, "bold"),
-                fg="#007083",
-                bg="#EAF9FF"
-            ).pack(pady=10)
-            return
-
-        content_frame.configure(bg="#D6F0FF")
-
-        style = ttk.Style()
-        style.theme_use('clam')
-        style.configure("Treeview",
-                        background="#FFD6E8",
-                        foreground="#000000",
-                        fieldbackground="#FFD6E8",
-                        rowheight=25,
-                        font=('Segoe UI', 10))
-        style.configure("Treeview.Heading",
-                        background="#D6F0FF",
-                        foreground="#000000",
-                        font=('Segoe UI', 10, 'bold'))
-
-        tree = ttk.Treeview(content_frame, columns=(
-            "Fee ID", "Description", "Amount", "Date Paid", "Deadline", "Student Number"
-        ), show='headings')
-
-        columns = {
-            "Fee ID": 80,
-            "Description": 200,
-            "Amount": 80,
-            "Date Paid": 100,
-            "Deadline": 100,
-            "Student Number": 130
-        }
-
-        for col, width in columns.items():
-            tree.heading(col, text=col)
-            tree.column(col, width=width, anchor='w')
-
-        for r in rows:
-            fee_id = str(r[0])
-            desc = r[1]
-            amount = f"₱{r[2]:,.2f}"
-            date_paid = r[3].strftime("%Y-%m-%d") if r[3] else "N/A"
-            deadline = r[4].strftime("%Y-%m-%d") if r[4] else "N/A"
-            student_num = r[5]
-            values = (fee_id, desc, amount, date_paid, deadline, student_num)
-            tree.insert("", "end", values=values)
-
-        vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
-        tree.configure(yscrollcommand=vsb.set)
-        tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
-        vsb.pack(side='right', fill='y')
-
-
-    # modify to show only for specific org
-    def ViewAllServes(content_frame, org_id):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
-
-        sql = """
-        SELECT student_num, org_id, role, committee, status, academic_year, academic_sem
-        FROM SERVES
-        WHERE org_id = %s
-        """
-        cursor.execute(sql, (org_id,))
-        rows = cursor.fetchall()
-
-        if not rows:
-            messagebox.showinfo("Membership Records", "No membership records found.")
-            return
-
-        header = f"{'Student Number':<15} | {'Org ID':<15} | {'Role':<15} | {'Committee':<15} | {'Status':<10} | {'Academic Year':<12} | {'Semester':<8}\n"
-        separator = "-" * len(header) + "\n"
-        display = header + separator
-
-        for r in rows:
-            display += f"{str(r[0]):<15} | {str(r[1]):<15} | {str(r[2]):<15} | {str(r[3]):<15} | {str(r[4]):<10} | {str(r[5]):<13} | {str(r[6]):<8}\n"
-
-        text_widget = tk.Text(content_frame, wrap='none', height=20, width=100)
-        text_widget.insert('1.0', display)
-        text_widget.configure(state='disabled', font=('Courier New', 10))
-        text_widget.pack(fill='both', expand=True)
-
-    def DeleteFee(content_frame, org_id):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
-
-        tk.Label(content_frame, text="Fee ID to Delete", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
-        fee_id_entry = tk.Entry(content_frame)
-        fee_id_entry.grid(row=0, column=1, pady=2)
-
-        def confirm_delete():
-            fee_id = fee_id_entry.get().strip()
-            if not fee_id:
-                messagebox.showwarning("Input needed", "Please enter the Fee ID to proceed.")
-                return
+        
             
-            #check if fee exists for the given org_id
-            cursor.execute("SELECT * FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
-            fee = cursor.fetchone()
-            if not fee:
-                messagebox.showinfo("Info", f"No fee found with ID '{fee_id}' for your organization.")
-                return
+           
 
-            confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete fee {fee_id}?")
-            if not confirm:
+        def delete_fee(fee_id):
+            if not messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete Fee ID {fee_id}?"):
                 return
-
             try:
-                cursor.execute("DELETE FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
+                cursor.execute("DELETE FROM FEE WHERE fee_id = %s", (fee_id,))
                 conn.commit()
-                if cursor.rowcount > 0:
-                    messagebox.showinfo("Success", "Fee deleted successfully!")
-                    fee_id_entry.delete(0, tk.END)
-                else:
-                    messagebox.showinfo("Info", "No fee found with that ID.")
-            except mysql.connector.Error as e:
-                messagebox.showerror("Error", f"Failed to delete fee: {e}")
+                messagebox.showinfo("Deleted", f"Fee ID {fee_id} deleted successfully.")
+                refresh_table(search_var.get())  
+            except Exception as e:
                 conn.rollback()
+                messagebox.showerror("Error", f"Could not delete fee:\n{e}")
 
-        tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
- 
-    def UpdateFee(content_frame, org_id):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
-
-        #hold list of members
-        member_frame = tk.Frame(content_frame, bg="#D6F0FF")
-        member_frame.pack(pady=10)
-
-        #hold list of fees
-        fee_frame = tk.Frame(content_frame, bg="#D6F0FF")
-        fee_frame.pack(pady=10)
-
-        #hold form
-        form_frame = tk.Frame(content_frame, bg="#D6F0FF")
-        form_frame.pack(pady=10)
-
-        #show list of members using 
-        try:
-            cursor.execute("""
-                SELECT DISTINCT m.student_num, m.fname, m.lname
-                FROM MEMBER m
-                JOIN FEE f ON m.student_num = f.student_num
-                WHERE f.org_id = %s
-                ORDER BY m.lname, m.fname
-            """, (org_id,))
-            members = cursor.fetchall()
-        except Exception as e:
-            messagebox.showerror("Error", f"Could not load members:\n{e}")
-            return
-
-        tk.Label(member_frame, text="Select a Member:", font=('Arial', 11, 'bold')).pack()
-
-        for m in members:
-            label = f"{m[1]} {m[2]}"
-            tk.Button(member_frame, text=label, width=30, bg="#FFD6E8",
-                    command=lambda sn=m[0]: show_fees(sn)).pack(pady=2)
-
-        #show fees for selected member
-        def show_fees(student_num):
-            for widget in fee_frame.winfo_children():
-                widget.destroy()
-            for widget in form_frame.winfo_children():
-                widget.destroy()
-
+        def edit_fee(fee_id):
             try:
-                cursor.execute("""
-                    SELECT fee_id, description
-                    FROM FEE
-                    WHERE org_id = %s AND student_num = %s
-                """, (org_id, student_num))
-                fees = cursor.fetchall()
+                cursor.execute("SELECT description, amount, date_paid, payment_deadline, student_num FROM FEE WHERE fee_id = %s", (fee_id,))
+                fee = cursor.fetchone()
+                if not fee:
+                    messagebox.showerror("Error", "Selected fee record not found.")
+                    return
             except Exception as e:
-                messagebox.showerror("Error", f"Could not load fees:\n{e}")
+                messagebox.showerror("Error", f"Failed to fetch fee data:\n{e}")
                 return
 
-            if not fees:
-                tk.Label(fee_frame, text="No fees found for this member.").pack()
-                return
+            edit_win = tk.Toplevel(content_frame)
+            edit_win.title(f"Edit Fee ID {fee_id}")
+            edit_win.geometry("350x300")
+            edit_win.configure(bg="#D6F0FF")
 
-            tk.Label(fee_frame, text="Select a Fee to Edit:", font=('Arial', 11, 'bold')).pack()
+            labels = ['Description', 'Amount', 'Date Paid (YYYY-MM-DD)', 'Deadline (YYYY-MM-DD)', 'Student Number']
+            entries = []
 
-            for fee in fees:
-                frame = tk.Frame(fee_frame)
-                frame.pack(fill='x', pady=2)
+            for i, label in enumerate(labels):
+                tk.Label(edit_win, text=label, bg="#D6F0FF", font=("Segoe UI", 10)).grid(row=i, column=0, padx=10, pady=8, sticky='w')
+                entry = tk.Entry(edit_win, font=("Segoe UI", 10))
+                entry.grid(row=i, column=1, padx=10, pady=8)
+                entry.insert(0, str(fee[i]) if fee[i] is not None else "")
+                entries.append(entry)
 
-                btn = tk.Button(frame, text=f"Fee ID: {fee[0]}", width=15, bg="#FFD6E8",
-                                command=lambda fid=fee[0]: show_fee_form(fid))
-                btn.pack(side='left', padx=5)
-
-                tk.Label(frame, text=fee[1], anchor='w').pack(side='left', padx=5)
-
-        #show edit form for selected fee
-        def show_fee_form(fee_id):
-            for widget in form_frame.winfo_children():
-                widget.destroy()
-
-            try:
-                cursor.execute("""
-                    SELECT amount, description, date_paid, payment_deadline
-                    FROM FEE
-                    WHERE fee_id = %s
-                """, (fee_id,))
-                data = cursor.fetchone()
-            except Exception as e:
-                messagebox.showerror("Error", f"Could not fetch fee data:\n{e}")
-                return
-
-            if not data:
-                messagebox.showerror("Not Found", "Fee record not found.")
-                return
-
-            fields = [
-                ("Amount", str(data[0])),
-                ("Description", data[1] or ""),
-                ("Date Paid (YYYY-MM-DD)", data[2] if data[2] else ""),
-                ("Payment Deadline (YYYY-MM-DD)", data[3] if data[3] else "")
-            ]
-            entries = {}
-
-            for i, (label, value) in enumerate(fields):
-                tk.Label(form_frame, text=label, font=("Arial", 11), bg="#D6F0FF").grid(row=i, column=0, sticky="e", padx=5, pady=4)
-                entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
-                entry.insert(0, value)
-                entry.grid(row=i, column=1, padx=5, pady=4)
-                entries[label] = entry
-
-            #update logic
-            def submit_fee_update():
+            def save_changes():
+                new_desc = entries[0].get().strip()
                 try:
-                    amount = float(entries["Amount"].get().strip())
-                    description = entries["Description"].get().strip()
-                    date_paid = entries["Date Paid (YYYY-MM-DD)"].get().strip()
-                    deadline = entries["Payment Deadline (YYYY-MM-DD)"].get().strip()
+                    new_amount = float(entries[1].get().strip())
+                except ValueError:
+                    messagebox.showerror("Invalid Input", "Amount must be a valid number.")
+                    return
+                new_date_paid = entries[2].get().strip() or None
+                new_deadline = entries[3].get().strip() or None
+                new_student_num = entries[4].get().strip()
 
+                try:
                     cursor.execute("""
-                        UPDATE FEE
-                        SET amount=%s, description=%s, date_paid=%s, payment_deadline=%s
+                        UPDATE FEE SET description = %s, amount = %s, date_paid = %s, payment_deadline = %s, student_num = %s
                         WHERE fee_id = %s
-                    """, (amount, description, date_paid or None, deadline or None, fee_id))
+                    """, (new_desc, new_amount, new_date_paid, new_deadline, new_student_num, fee_id))
                     conn.commit()
-                    messagebox.showinfo("Success", "Fee record updated successfully.")
+                    messagebox.showinfo("Success", "Fee updated successfully.")
+                    edit_win.destroy()
+                    refresh_table(search_var.get())
                 except Exception as e:
                     conn.rollback()
-                    messagebox.showerror("Error", f"Update failed:\n{e}")
+                    messagebox.showerror("Error", f"Failed to update fee:\n{e}")
 
-            # Submit button
-            tk.Button(form_frame, text="Update", bg="#FFD6E8", font=("Arial", 11, "bold"),
-                    command=submit_fee_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
+            tk.Button(edit_win, text="Save Changes", bg="#FFD6E8", font=("Segoe UI", 10, "bold"),
+                    command=save_changes).grid(row=len(labels), column=0, columnspan=2, pady=15)
 
-    def ValidateDate(date_text):
-        try:
-            datetime.strptime(date_text, "%Y-%m-%d")
-            return True
-        except ValueError:
-            return False
+        
+        top_frame = tk.Frame(content_frame, bg='#D6F0FF')
+        top_frame.pack(fill='x', padx=10, pady=(10, 0))
+
+        add_btn = tk.Button(top_frame, text="Add Fee", bg="#007083", fg="white", font=("Segoe UI", 10, "bold"), command=lambda: AddFee(content_frame, org_id)); add_btn.pack(side='right')
+
+
+
+        search_label = tk.Label(top_frame, text="Search Fee Number:", bg='#D6F0FF', font=("Segoe UI", 10))
+        search_label.pack(side='left')
+
+        search_var = tk.StringVar()
+        search_entry = tk.Entry(top_frame, textvariable=search_var, font=("Segoe UI", 10))
+        search_entry.pack(side='left', padx=5)
+
+        search_btn = tk.Button(top_frame, text="Search", bg="#FFD6E8", command=lambda: refresh_table(search_var.get()))
+        search_btn.pack(side='left')
+
+        def refresh_table(search_fee_id=None):
+            for widget in content_frame.winfo_children():
+                if widget != top_frame:
+                    widget.destroy()
+
+            try:
+                sql = """
+                SELECT fee_id, description, amount, date_paid, payment_deadline, student_num
+                FROM FEE
+                WHERE org_id = %s
+                """
+                params = [org_id]
+                if search_fee_id:
+                    sql += " AND CAST(fee_id AS CHAR) LIKE %s"
+                    params.append(f"%{search_fee_id}%")
+                cursor.execute(sql, params)
+                rows = cursor.fetchall()
+            except Exception as e:
+                tk.Label(
+                    content_frame,
+                    text=f"Failed to load fees:\n{e}",
+                    font=("Segoe UI", 11, "bold"),
+                    fg="red",
+                    bg="#FFF0F5"
+                ).pack(pady=10)
+                return
+
+            if not rows:
+                tk.Label(
+                    content_frame,
+                    text="No fees found.",
+                    font=("Segoe UI", 11, "bold"),
+                    fg="#007083",
+                    bg="#EAF9FF"
+                ).pack(pady=10)
+                return
+
+            content_frame.configure(bg="#D6F0FF")
+
+            style = ttk.Style()
+            style.theme_use('clam')
+            style.configure("Treeview",
+                            background="#FFD6E8",
+                            foreground="#000000",
+                            fieldbackground="#FFD6E8",
+                            rowheight=25,
+                            font=('Segoe UI', 10))
+            style.configure("Treeview.Heading",
+                            background="#D6F0FF",
+                            foreground="#000000",
+                            font=('Segoe UI', 10, 'bold'))
+
+            tree_frame = tk.Frame(content_frame, bg="#D6F0FF")
+            tree_frame.pack(padx=10, pady=10, fill='both', expand=True)
+
+            tree = ttk.Treeview(tree_frame, columns=(
+                "Fee ID", "Description", "Amount", "Date Paid", "Deadline", "Edit", "Delete"
+            ), show='headings')
+
+            columns = {
+                "Fee ID": 80,
+                "Description": 200,
+                "Amount": 80,
+                "Date Paid": 100,
+                "Deadline": 100,
+                "Edit": 60,
+                "Delete": 60
+            }
+
+            for col, width in columns.items():
+                tree.heading(col, text=col)
+                tree.column(col, width=width, anchor='center' if col in ("Edit", "Delete") else 'w')
+
+            for r in rows:
+                fee_id = str(r[0])
+                desc = r[1]
+                amount = f"₱{r[2]:,.2f}"
+                date_paid = r[3].strftime("%Y-%m-%d") if r[3] else "N/A"
+                deadline = r[4].strftime("%Y-%m-%d") if r[4] else "N/A"
+                values = (fee_id, desc, amount, date_paid, deadline, "Edit", "Delete")
+                tree.insert("", "end", iid=fee_id, values=values)
+
+            tree.pack(side='left', fill='both', expand=True)
+
+            vsb = ttk.Scrollbar(tree_frame, orient="vertical", command=tree.yview)
+            tree.configure(yscrollcommand=vsb.set)
+            vsb.pack(side='right', fill='y')
+
+            def on_tree_click(event):
+                region = tree.identify("region", event.x, event.y)
+                if region == "cell":
+                    col = tree.identify_column(event.x)  # e.g. '#6' for Edit, '#7' for Delete
+                    row_id = tree.identify_row(event.y)
+                    if row_id:
+                        fee_id = tree.item(row_id)['values'][0]
+                        if col == "#6":  # Edit column
+                            edit_fee(fee_id)
+                        elif col == "#7":  # Delete column
+                            delete_fee(fee_id)
+
+            tree.bind("<Button-1>", on_tree_click)
+
+        refresh_table()
+
+
+    # # modify to show only for specific org
+    # def ViewAllServes(content_frame, org_id):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
+
+    #     sql = """
+    #     SELECT student_num, org_id, role, committee, status, academic_year, academic_sem
+    #     FROM SERVES
+    #     WHERE org_id = %s
+    #     """
+    #     cursor.execute(sql, (org_id,))
+    #     rows = cursor.fetchall()
+
+    #     if not rows:
+    #         messagebox.showinfo("Membership Records", "No membership records found.")
+    #         return
+
+    #     header = f"{'Student Number':<15} | {'Org ID':<15} | {'Role':<15} | {'Committee':<15} | {'Status':<10} | {'Academic Year':<12} | {'Semester':<8}\n"
+    #     separator = "-" * len(header) + "\n"
+    #     display = header + separator
+
+    #     for r in rows:
+    #         display += f"{str(r[0]):<15} | {str(r[1]):<15} | {str(r[2]):<15} | {str(r[3]):<15} | {str(r[4]):<10} | {str(r[5]):<13} | {str(r[6]):<8}\n"
+
+    #     text_widget = tk.Text(content_frame, wrap='none', height=20, width=100)
+    #     text_widget.insert('1.0', display)
+    #     text_widget.configure(state='disabled', font=('Courier New', 10))
+    #     text_widget.pack(fill='both', expand=True)
+
+    # def DeleteFee(content_frame, org_id):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
+
+    #     tk.Label(content_frame, text="Fee ID to Delete", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
+    #     fee_id_entry = tk.Entry(content_frame)
+    #     fee_id_entry.grid(row=0, column=1, pady=2)
+
+    #     def confirm_delete():
+    #         fee_id = fee_id_entry.get().strip()
+    #         if not fee_id:
+    #             messagebox.showwarning("Input needed", "Please enter the Fee ID to proceed.")
+    #             return
+            
+    #         #check if fee exists for the given org_id
+    #         cursor.execute("SELECT * FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
+    #         fee = cursor.fetchone()
+    #         if not fee:
+    #             messagebox.showinfo("Info", f"No fee found with ID '{fee_id}' for your organization.")
+    #             return
+
+    #         confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete fee {fee_id}?")
+    #         if not confirm:
+    #             return
+
+    #         try:
+    #             cursor.execute("DELETE FROM FEE WHERE fee_id = %s AND org_id = %s", (fee_id, org_id))
+    #             conn.commit()
+    #             if cursor.rowcount > 0:
+    #                 messagebox.showinfo("Success", "Fee deleted successfully!")
+    #                 fee_id_entry.delete(0, tk.END)
+    #             else:
+    #                 messagebox.showinfo("Info", "No fee found with that ID.")
+    #         except mysql.connector.Error as e:
+    #             messagebox.showerror("Error", f"Failed to delete fee: {e}")
+    #             conn.rollback()
+
+    #     tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
+ 
+    # def UpdateFee(content_frame, org_id):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
+
+    #     #hold list of members
+    #     member_frame = tk.Frame(content_frame, bg="#D6F0FF")
+    #     member_frame.pack(pady=10)
+
+    #     #hold list of fees
+    #     fee_frame = tk.Frame(content_frame, bg="#D6F0FF")
+    #     fee_frame.pack(pady=10)
+
+    #     #hold form
+    #     form_frame = tk.Frame(content_frame, bg="#D6F0FF")
+    #     form_frame.pack(pady=10)
+
+    #     #show list of members using 
+    #     try:
+    #         cursor.execute("""
+    #             SELECT DISTINCT m.student_num, m.fname, m.lname
+    #             FROM MEMBER m
+    #             JOIN FEE f ON m.student_num = f.student_num
+    #             WHERE f.org_id = %s
+    #             ORDER BY m.lname, m.fname
+    #         """, (org_id,))
+    #         members = cursor.fetchall()
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Could not load members:\n{e}")
+    #         return
+
+    #     tk.Label(member_frame, text="Select a Member:", font=('Arial', 11, 'bold')).pack()
+
+    #     for m in members:
+    #         label = f"{m[1]} {m[2]}"
+    #         tk.Button(member_frame, text=label, width=30, bg="#FFD6E8",
+    #                 command=lambda sn=m[0]: show_fees(sn)).pack(pady=2)
+
+    #     #show fees for selected member
+    #     def show_fees(student_num):
+    #         for widget in fee_frame.winfo_children():
+    #             widget.destroy()
+    #         for widget in form_frame.winfo_children():
+    #             widget.destroy()
+
+    #         try:
+    #             cursor.execute("""
+    #                 SELECT fee_id, description
+    #                 FROM FEE
+    #                 WHERE org_id = %s AND student_num = %s
+    #             """, (org_id, student_num))
+    #             fees = cursor.fetchall()
+    #         except Exception as e:
+    #             messagebox.showerror("Error", f"Could not load fees:\n{e}")
+    #             return
+
+    #         if not fees:
+    #             tk.Label(fee_frame, text="No fees found for this member.").pack()
+    #             return
+
+    #         tk.Label(fee_frame, text="Select a Fee to Edit:", font=('Arial', 11, 'bold')).pack()
+
+    #         for fee in fees:
+    #             frame = tk.Frame(fee_frame)
+    #             frame.pack(fill='x', pady=2)
+
+    #             btn = tk.Button(frame, text=f"Fee ID: {fee[0]}", width=15, bg="#FFD6E8",
+    #                             command=lambda fid=fee[0]: show_fee_form(fid))
+    #             btn.pack(side='left', padx=5)
+
+    #             tk.Label(frame, text=fee[1], anchor='w').pack(side='left', padx=5)
+
+    #     #show edit form for selected fee
+    #     def show_fee_form(fee_id):
+    #         for widget in form_frame.winfo_children():
+    #             widget.destroy()
+
+    #         try:
+    #             cursor.execute("""
+    #                 SELECT amount, description, date_paid, payment_deadline
+    #                 FROM FEE
+    #                 WHERE fee_id = %s
+    #             """, (fee_id,))
+    #             data = cursor.fetchone()
+    #         except Exception as e:
+    #             messagebox.showerror("Error", f"Could not fetch fee data:\n{e}")
+    #             return
+
+    #         if not data:
+    #             messagebox.showerror("Not Found", "Fee record not found.")
+    #             return
+
+    #         fields = [
+    #             ("Amount", str(data[0])),
+    #             ("Description", data[1] or ""),
+    #             ("Date Paid (YYYY-MM-DD)", data[2] if data[2] else ""),
+    #             ("Payment Deadline (YYYY-MM-DD)", data[3] if data[3] else "")
+    #         ]
+    #         entries = {}
+
+    #         for i, (label, value) in enumerate(fields):
+    #             tk.Label(form_frame, text=label, font=("Arial", 11), bg="#D6F0FF").grid(row=i, column=0, sticky="e", padx=5, pady=4)
+    #             entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
+    #             entry.insert(0, value)
+    #             entry.grid(row=i, column=1, padx=5, pady=4)
+    #             entries[label] = entry
+
+    #         #update logic
+    #         def submit_fee_update():
+    #             try:
+    #                 amount = float(entries["Amount"].get().strip())
+    #                 description = entries["Description"].get().strip()
+    #                 date_paid = entries["Date Paid (YYYY-MM-DD)"].get().strip()
+    #                 deadline = entries["Payment Deadline (YYYY-MM-DD)"].get().strip()
+
+    #                 cursor.execute("""
+    #                     UPDATE FEE
+    #                     SET amount=%s, description=%s, date_paid=%s, payment_deadline=%s
+    #                     WHERE fee_id = %s
+    #                 """, (amount, description, date_paid or None, deadline or None, fee_id))
+    #                 conn.commit()
+    #                 messagebox.showinfo("Success", "Fee record updated successfully.")
+    #             except Exception as e:
+    #                 conn.rollback()
+    #                 messagebox.showerror("Error", f"Update failed:\n{e}")
+
+    #         # Submit button
+    #         tk.Button(form_frame, text="Update", bg="#FFD6E8", font=("Arial", 11, "bold"),
+    #                 command=submit_fee_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
+
+    # def ValidateDate(date_text):
+    #     try:
+    #         datetime.strptime(date_text, "%Y-%m-%d")
+    #         return True
+    #     except ValueError:
+    #         return False
 
 
     def AddFee(content_frame, org_id):
@@ -1042,14 +1156,186 @@ def UI():
         tk.Button(content_frame, text="Submit", bg="#FFD6E8", command=submit_fee).grid(row=row, column=0, columnspan=2, pady=10)
 
    
-    def AddMembership(content_frame, org_id):
+    def run_query1(content_frame, org_id, cursor):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
         
+        search_frame = tk.Frame(content_frame, bg='#D6F0FF')
+        search_frame.pack(fill='x', padx=10, pady=(10, 0))
+
+        tk.Label(search_frame, text="Search Student Number:", bg='#D6F0FF', font=("Segoe UI", 10)).pack(side='left')
+        search_var = tk.StringVar()
+        search_entry = tk.Entry(search_frame, textvariable=search_var, font=("Segoe UI", 10))
+        search_entry.pack(side='left', padx=5)
+        search_btn = tk.Button(search_frame, text="Search", bg="#FFD6E8", command=lambda: refresh_table(search_var.get()))
+        search_btn.pack(side='left')
+
+        # Add Membership button
+        add_btn = tk.Button(search_frame, text="Add Membership", bg="#89CFF0", font=("Segoe UI", 10, "bold"),
+                            command=lambda: AddMembership(content_frame, org_id, cursor, refresh_table))
+        add_btn.pack(side='right')
+
+        def refresh_table(search_student_num=None):
+            for widget in content_frame.winfo_children():
+                if widget != search_frame:
+                    widget.destroy()
+
+            query = """
+            SELECT m.student_num, m.fname, m.lname, s.role, s.status, m.sex, m.course, s.academic_year, s.committee
+            FROM MEMBER m JOIN SERVES s ON m.student_num = s.student_num
+            WHERE s.org_id = %s
+            """
+            params = [org_id]
+            if search_student_num:
+                query += " AND m.student_num LIKE %s"
+                params.append(f"%{search_student_num}%")
+            query += " ORDER BY s.role, s.status, m.sex, m.course, s.academic_year"
+
+            try:
+                cursor.execute(query, params)
+                rows = cursor.fetchall()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to run query:\n{e}")
+                return
+
+            if not rows:
+                messagebox.showinfo("Query", "No data found.")
+                return
+
+            style = ttk.Style()
+            style.theme_use('clam')
+            style.configure("Treeview",
+                            background="#FFD6E8",
+                            foreground="#000000",
+                            fieldbackground="#FFD6E8",
+                            rowheight=25,
+                            font=('Segoe UI', 10))
+            style.configure("Treeview.Heading",
+                            background="#D6F0FF",
+                            foreground="#000000",
+                            font=('Segoe UI', 10, 'bold'))
+
+            tree = ttk.Treeview(content_frame, columns=(
+                "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Edit", "Delete"
+            ), show='headings', selectmode='none')
+
+            columns = {
+                "Stud No": 80,
+                "Name": 160,
+                "Role": 120,
+                "Status": 80,
+                "Sex": 50,
+                "Course": 150,
+                "Year": 60,
+                "Committee": 120,
+                "Edit": 50,
+                "Delete": 60
+            }
+
+            for col, width in columns.items():
+                tree.heading(col, text=col)
+                tree.column(col, width=width, anchor='center' if col in ["Edit", "Delete"] else 'w')
+
+            for r in rows:
+                name = f"{r[1]} {r[2]}".strip()
+                values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Edit", "Delete")
+                tree.insert("", "end", values=values)
+
+            vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
+            tree.configure(yscrollcommand=vsb.set)
+            tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
+            vsb.pack(side='right', fill='y')
+
+            def on_tree_click(event):
+                region = tree.identify("region", event.x, event.y)
+                if region != "cell":
+                    return
+
+                col = tree.identify_column(event.x)
+                row_id = tree.identify_row(event.y)
+                if not row_id:
+                    return
+
+                values = tree.item(row_id, "values")
+                student_num = values[0]
+
+                if col == f"#{len(columns) - 1}":
+                    def save_edit():
+                        new_role = role_var.get().strip()
+                        new_status = status_var.get().strip()
+                        new_year = year_var.get().strip()
+                        new_committee = committee_var.get().strip()
+
+                        try:
+                            cursor.execute("""
+                                UPDATE SERVES 
+                                SET role = %s, status = %s, academic_year = %s, committee = %s
+                                WHERE student_num = %s AND org_id = %s
+                            """, (new_role, new_status, new_year, new_committee, student_num, org_id))
+
+                            conn.commit()
+                            messagebox.showinfo("Success", "Membership updated successfully!")
+                            edit_window.destroy()
+                            refresh_table(search_var.get())
+                        except Exception as e:
+                            messagebox.showerror("Error", f"Failed to update membership:\n{e}")
+                            conn.rollback()
+
+                    current_role = values[2]
+                    current_status = values[3]
+                    current_year = values[6]
+                    current_committee = values[7]
+
+                    edit_window = tk.Toplevel(content_frame)
+                    edit_window.title(f"Edit Membership for {student_num}")
+                    edit_window.geometry("400x300")
+                    edit_window.configure(bg='#D6F0FF')
+
+                    tk.Label(edit_window, text="Role:", bg='#D6F0FF').grid(row=0, column=0, sticky='e', padx=10, pady=5)
+                    role_var = tk.StringVar(value=current_role)
+                    tk.Entry(edit_window, textvariable=role_var).grid(row=0, column=1, padx=10, pady=5)
+
+                    tk.Label(edit_window, text="Status:", bg='#D6F0FF').grid(row=1, column=0, sticky='e', padx=10, pady=5)
+                    status_var = tk.StringVar(value=current_status)
+                    tk.Entry(edit_window, textvariable=status_var).grid(row=1, column=1, padx=10, pady=5)
+
+                    tk.Label(edit_window, text="Academic Year:", bg='#D6F0FF').grid(row=2, column=0, sticky='e', padx=10, pady=5)
+                    year_var = tk.StringVar(value=current_year)
+                    tk.Entry(edit_window, textvariable=year_var).grid(row=2, column=1, padx=10, pady=5)
+
+                    tk.Label(edit_window, text="Committee:", bg='#D6F0FF').grid(row=3, column=0, sticky='e', padx=10, pady=5)
+                    committee_var = tk.StringVar(value=current_committee)
+                    tk.Entry(edit_window, textvariable=committee_var).grid(row=3, column=1, padx=10, pady=5)
+
+                    tk.Button(edit_window, text="Save", bg="#FFD6E8", command=save_edit).grid(row=4, column=0, columnspan=2, pady=15)
+
+
+                elif col == f"#{len(columns)}":  # Delete
+                    confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
+                    if not confirm:
+                        return
+
+                    try:
+                        cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
+                        conn.commit()
+                        messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
+                        refresh_table(search_var.get())
+                    except Exception as e:
+                        messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
+                        conn.rollback()
+
+            tree.bind("<Button-1>", on_tree_click)
+
+        
+        refresh_table()
+
+    def AddMembership(content_frame, org_id, cursor, refresh_callback):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
         entries = {}
 
-        
         baby_blue = "#89CFF0"
         baby_pink = "#FFB6C1"
         fg_color = "black"
@@ -1064,10 +1350,9 @@ def UI():
             entry.grid(row=r, column=1, sticky="w", padx=10, pady=5)
             return entry
 
-        
+        # Student Number dropdown
         add_label("Student Number:", row)
-
-        try: #dapat wala sa org ung iccall niya
+        try:
             cursor.execute(""" 
                 SELECT student_num FROM MEMBER 
                 WHERE student_num NOT IN (
@@ -1086,265 +1371,254 @@ def UI():
         entries["Student Number"] = student_num_dropdown
         row += 1
 
-        # Role
+        # Role (text entry)
         add_label("Role:", row)
         role_entry = add_entry(row)
         entries["Role"] = role_entry
         row += 1
 
-        # Committee
+        # Committee (text entry)
         add_label("Committee:", row)
         committee_entry = add_entry(row)
         entries["Committee"] = committee_entry
         row += 1
 
-        # Status (enum)
-        add_label("Status (Active/Inactive/Expelled/Suspended/Alumni):", row)
-        status_entry = add_entry(row)
-        entries["Status"] = status_entry
+        # Status dropdown
+        add_label("Status:", row)
+        valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
+        status_var = tk.StringVar()
+        status_dropdown = ttk.Combobox(content_frame, textvariable=status_var, values=valid_status, state="readonly",
+                                    font=("Arial", 11))
+        status_dropdown.grid(row=row, column=1, sticky="w", padx=10, pady=5)
+        entries["Status"] = status_dropdown
         row += 1
 
-        # Academic Year
-        add_label("Academic Year (e.g. 2024-2025):", row)
-        acad_year_entry = add_entry(row)
-        entries["Academic Year"] = acad_year_entry
+        # Academic Year (dropdown)
+        add_label("Academic Year:", row)
+        years = ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year"]
+        year_var = tk.StringVar()
+        year_dropdown = ttk.Combobox(content_frame, textvariable=year_var, values=years, state="readonly",
+                                    font=("Arial", 11))
+        year_dropdown.grid(row=row, column=1, sticky="w", padx=10, pady=5)
+        entries["Academic Year"] = year_dropdown
         row += 1
 
-        # Semester (enum)
-        add_label("Semester (1st/2nd/Midyear):", row)
-        sem_entry = add_entry(row)
-        entries["Semester"] = sem_entry
-        row += 1
+        # Buttons frame
+        button_frame = tk.Frame(content_frame, bg=baby_blue)
+        button_frame.grid(row=row, column=0, columnspan=2, pady=15)
 
-        # Submit button
-        submit_btn = tk.Button(content_frame, text="Submit", bg=baby_blue, fg=fg_color, font=("Arial", 12, "bold"), relief="raised", bd=3)
-        submit_btn.grid(row=row, column=0, columnspan=2, pady=15, ipadx=10, ipady=5)
+        def save_new_member():
+            snum = student_num_var.get()
+            role = entries["Role"].get().strip()
+            committee = entries["Committee"].get().strip()
+            status = status_var.get()
+            acad_year = year_var.get()
 
-        def submit_membership():
-            data = {k: (e.get().strip() if hasattr(e, "get") else "") for k, e in entries.items()}
+            # Validation
+            if not snum:
+                messagebox.showwarning("Input Error", "Please select a Student Number.")
+                return
+            if not role:
+                messagebox.showwarning("Input Error", "Role cannot be empty.")
+                return
+            if not status:
+                messagebox.showwarning("Input Error", "Please select a Status.")
+                return
+            if not acad_year:
+                messagebox.showwarning("Input Error", "Please select an Academic Year.")
+                return
 
-            # Validate required fields
-            for field in entries:
-                if not data[field]:
-                    messagebox.showwarning("Missing Input", f"{field} is required.")
+            try:
+                # Double check student not already in this org
+                cursor.execute("SELECT COUNT(*) FROM SERVES WHERE student_num = %s AND org_id = %s", (snum, org_id))
+                if cursor.fetchone()[0] > 0:
+                    messagebox.showerror("Duplicate", "This student is already a member of the organization.")
                     return
 
-            # Validate enums
-            valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
-            valid_sem = ["1st", "2nd", "Midyear"]
-
-            if data["Status"] not in valid_status:
-                messagebox.showwarning("Invalid Input", f"Invalid status. Must be one of: {', '.join(valid_status)}")
-                return
-
-            if data["Semester"] not in valid_sem:
-                messagebox.showwarning("Invalid Input", f"Invalid semester. Must be one of: {', '.join(valid_sem)}")
-                return
-
-            # Check if student number exists in MEMBER table (extra safety)
-            try:
-                cursor.execute("SELECT student_num FROM MEMBER WHERE student_num = %s", (data["Student Number"],))
-                result = cursor.fetchone()
-                if not result:
-                    messagebox.showerror("Invalid Student Number", "The provided Student Number does not exist in the MEMBER database.")
-                    return
-            except mysql.connector.Error as e:
-                messagebox.showerror("Database Error", f"Failed to verify student number: {e}")
-                return
-
-            # Insert membership record
-            try:
-                sql = """INSERT INTO SERVES 
-                        (student_num, org_id, role, committee, status, academic_year, academic_sem)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)"""
-                cursor.execute(sql, (
-                    data["Student Number"], org_id, data["Role"], data["Committee"],
-                    data["Status"], data["Academic Year"], data["Semester"]
-                ))
+                cursor.execute("""
+                    INSERT INTO SERVES (student_num, org_id, role, committee, status, academic_year)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                """, (snum, org_id, role, committee, status, acad_year))
                 conn.commit()
-                messagebox.showinfo("Success", "Membership record added successfully!")
-
-                # Clear inputs after success
-                for e in entries.values():
-                    if hasattr(e, "set"):  # For Combobox
-                        e.set("")
-                    else:
-                        e.delete(0, tk.END)
-
-            except mysql.connector.Error as e:
-                messagebox.showerror("Database Error", f"Failed to add membership record: {e}")
+                messagebox.showinfo("Success", "New membership added successfully!")
+                refresh_callback()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to add membership:\n{e}")
                 conn.rollback()
 
-        submit_btn.config(command=submit_membership)
+        tk.Button(button_frame, text="Save", bg=baby_pink, font=("Arial", 12, "bold"), width=10, command=save_new_member).pack(side='left', padx=10)
+        tk.Button(button_frame, text="Cancel", bg="#d3d3d3", font=("Arial", 12), width=10,
+                command=refresh_callback).pack(side='left', padx=10)
 
+        content_frame.update()
 
-    def DeleteMembership(content_frame, org_id):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
+    # def DeleteMembership(content_frame, org_id):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
 
-        tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
-        student_num_entry = tk.Entry(content_frame)
-        student_num_entry.grid(row=0, column=1, pady=2)
+    #     tk.Label(content_frame, text="Student Number", bg='#D6F0FF').grid(row=0, column=0, sticky="e", pady=2)
+    #     student_num_entry = tk.Entry(content_frame)
+    #     student_num_entry.grid(row=0, column=1, pady=2)
 
-        def confirm_delete():
-            student_num = student_num_entry.get().strip()
-            if not student_num:
-                messagebox.showwarning("Missing Input", "Student Number is required.")
-                return
+    #     def confirm_delete():
+    #         student_num = student_num_entry.get().strip()
+    #         if not student_num:
+    #             messagebox.showwarning("Missing Input", "Student Number is required.")
+    #             return
 
-            confirm = messagebox.askyesno("Confirm Delete", f"Delete membership for student {student_num} in org {org_id}?")
-            if not confirm:
-                return
+    #         confirm = messagebox.askyesno("Confirm Delete", f"Delete membership for student {student_num} in org {org_id}?")
+    #         if not confirm:
+    #             return
 
-            try:
-                sql = "DELETE FROM SERVES WHERE student_num = %s AND org_id = %s"
-                cursor.execute(sql, (student_num, org_id))
-                conn.commit()
-                if cursor.rowcount > 0:
-                    messagebox.showinfo("Success", "Membership record deleted.")
-                else:
-                    messagebox.showinfo("Not Found", "No matching record found.")
-            except mysql.connector.Error as e:
-                messagebox.showerror("Database Error", f"Failed to delete membership record: {e}")
-                conn.rollback()
+    #         try:
+    #             sql = "DELETE FROM SERVES WHERE student_num = %s AND org_id = %s"
+    #             cursor.execute(sql, (student_num, org_id))
+    #             conn.commit()
+    #             if cursor.rowcount > 0:
+    #                 messagebox.showinfo("Success", "Membership record deleted.")
+    #             else:
+    #                 messagebox.showinfo("Not Found", "No matching record found.")
+    #         except mysql.connector.Error as e:
+    #             messagebox.showerror("Database Error", f"Failed to delete membership record: {e}")
+    #             conn.rollback()
 
-        tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
+    #     tk.Button(content_frame, text="Delete", bg="#FFD6E8", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
-    #function for editing membership record, ask for acad year, sem, and student num, fetch the modify
-    def UpdateMembership(content_frame, org_id):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
+    # #function for editing membership record, ask for acad year, sem, and student num, fetch the modify
+    # def UpdateMembership(content_frame, org_id):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
 
-        selection_frame = tk.Frame(content_frame, bg="#D6F0FF")
-        selection_frame.pack(pady=10)
+    #     selection_frame = tk.Frame(content_frame, bg="#D6F0FF")
+    #     selection_frame.pack(pady=10)
 
-        form_frame = tk.Frame(content_frame)
-        form_frame.pack(pady=10)
+    #     form_frame = tk.Frame(content_frame)
+    #     form_frame.pack(pady=10)
 
-        #select academic year
-        try:
-            cursor.execute("SELECT DISTINCT academic_year FROM SERVES WHERE org_id = %s ORDER BY academic_year DESC", (org_id,))
-            years = [row[0] for row in cursor.fetchall()]
-        except Exception as e:
-            messagebox.showerror("Error", f"Could not load academic years:\n{e}")
-            return
+    #     #select academic year
+    #     try:
+    #         cursor.execute("SELECT DISTINCT academic_year FROM SERVES WHERE org_id = %s ORDER BY academic_year DESC", (org_id,))
+    #         years = [row[0] for row in cursor.fetchall()]
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Could not load academic years:\n{e}")
+    #         return
 
-        tk.Label(selection_frame, text="Select Academic Year:", bg='#D6F0FF', font=('Arial', 11, 'bold')).pack()
+    #     tk.Label(selection_frame, text="Select Academic Year:", bg='#D6F0FF', font=('Arial', 11, 'bold')).pack()
         
-        #select sem from chosen year
-        def show_semesters(selected_year):
-            for widget in selection_frame.winfo_children():
-                widget.destroy()
+    #     #select sem from chosen year
+    #     def show_semesters(selected_year):
+    #         for widget in selection_frame.winfo_children():
+    #             widget.destroy()
 
-            tk.Label(selection_frame, text=f"Selected Year: {selected_year}", font=('Arial', 11, 'bold')).pack(pady=5)
+    #         tk.Label(selection_frame, text=f"Selected Year: {selected_year}", font=('Arial', 11, 'bold')).pack(pady=5)
 
-            try:
-                cursor.execute("SELECT DISTINCT academic_sem FROM SERVES WHERE org_id = %s AND academic_year = %s", (org_id, selected_year))
-                semesters = [row[0] for row in cursor.fetchall()]
-            except Exception as e:
-                messagebox.showerror("Error", f"Could not load semesters:\n{e}")
-                return
+    #         try:
+    #             cursor.execute("SELECT DISTINCT academic_sem FROM SERVES WHERE org_id = %s AND academic_year = %s", (org_id, selected_year))
+    #             semesters = [row[0] for row in cursor.fetchall()]
+    #         except Exception as e:
+    #             messagebox.showerror("Error", f"Could not load semesters:\n{e}")
+    #             return
 
-            tk.Label(selection_frame, text="Select Semester:", font=('Arial', 11, 'bold')).pack()
-            for sem in semesters:
-                tk.Button(selection_frame, text=sem, width=20, bg="#FFD6E8",
-                        command=lambda s=sem, y=selected_year: show_students(y, s)).pack(pady=2)
+    #         tk.Label(selection_frame, text="Select Semester:", font=('Arial', 11, 'bold')).pack()
+    #         for sem in semesters:
+    #             tk.Button(selection_frame, text=sem, width=20, bg="#FFD6E8",
+    #                     command=lambda s=sem, y=selected_year: show_students(y, s)).pack(pady=2)
 
-        for year in years:
-            tk.Button(selection_frame, text=year, width=20, bg="#FFD6E8",
-                    command=lambda y=year: show_semesters(y)).pack(pady=2)
+    #     for year in years:
+    #         tk.Button(selection_frame, text=year, width=20, bg="#FFD6E8",
+    #                 command=lambda y=year: show_semesters(y)).pack(pady=2)
 
-        #select student number from chosen sem and year
-        def show_students(selected_year, selected_sem):
-            for widget in selection_frame.winfo_children():
-                widget.destroy()
+    #     #select student number from chosen sem and year
+    #     def show_students(selected_year, selected_sem):
+    #         for widget in selection_frame.winfo_children():
+    #             widget.destroy()
 
-            tk.Label(selection_frame, text=f"Year: {selected_year} | Sem: {selected_sem}", font=('Arial', 11, 'bold')).pack(pady=5)
+    #         tk.Label(selection_frame, text=f"Year: {selected_year} | Sem: {selected_sem}", font=('Arial', 11, 'bold')).pack(pady=5)
 
-            try:
-                cursor.execute("""
-                    SELECT s.student_num, m.fname, m.lname 
-                    FROM SERVES s JOIN MEMBER m ON s.student_num = m.student_num
-                    WHERE s.org_id = %s AND s.academic_year = %s AND s.academic_sem = %s
-                """, (org_id, selected_year, selected_sem))
-                students = cursor.fetchall()
-            except Exception as e:
-                messagebox.showerror("Error", f"Could not load students:\n{e}")
-                return
+    #         try:
+    #             cursor.execute("""
+    #                 SELECT s.student_num, m.fname, m.lname 
+    #                 FROM SERVES s JOIN MEMBER m ON s.student_num = m.student_num
+    #                 WHERE s.org_id = %s AND s.academic_year = %s AND s.academic_sem = %s
+    #             """, (org_id, selected_year, selected_sem))
+    #             students = cursor.fetchall()
+    #         except Exception as e:
+    #             messagebox.showerror("Error", f"Could not load students:\n{e}")
+    #             return
 
-            if not students:
-                messagebox.showinfo("Info", "No students found.")
-                return
+    #         if not students:
+    #             messagebox.showinfo("Info", "No students found.")
+    #             return
 
-            tk.Label(selection_frame, text="Select Student:", font=('Arial', 11, 'bold')).pack()
+    #         tk.Label(selection_frame, text="Select Student:", font=('Arial', 11, 'bold')).pack()
 
-            for s in students:
-                label = f"{s[1]} {s[2]}"  # Only first and last name shown
-                tk.Button(selection_frame, text=label, width=35, bg="#FFD6E8",
-                        command=lambda sn=s[0], y=selected_year, sem=selected_sem: edit_form(sn, y, sem)).pack(pady=2)
+    #         for s in students:
+    #             label = f"{s[1]} {s[2]}"  # Only first and last name shown
+    #             tk.Button(selection_frame, text=label, width=35, bg="#FFD6E8",
+    #                     command=lambda sn=s[0], y=selected_year, sem=selected_sem: edit_form(sn, y, sem)).pack(pady=2)
 
-        #show edit form for membership
-        def edit_form(student_num, year, sem):
-            for widget in form_frame.winfo_children():
-                widget.destroy()
+    #     #show edit form for membership
+    #     def edit_form(student_num, year, sem):
+    #         for widget in form_frame.winfo_children():
+    #             widget.destroy()
 
-            try:
-                cursor.execute("""
-                    SELECT role, committee, status
-                    FROM SERVES
-                    WHERE student_num = %s AND org_id = %s AND academic_year = %s AND academic_sem = %s
-                """, (student_num, org_id, year, sem))
-                data = cursor.fetchone()
-            except Exception as e:
-                messagebox.showerror("Error", f"Could not fetch membership:\n{e}")
-                return
+    #         try:
+    #             cursor.execute("""
+    #                 SELECT role, committee, status
+    #                 FROM SERVES
+    #                 WHERE student_num = %s AND org_id = %s AND academic_year = %s AND academic_sem = %s
+    #             """, (student_num, org_id, year, sem))
+    #             data = cursor.fetchone()
+    #         except Exception as e:
+    #             messagebox.showerror("Error", f"Could not fetch membership:\n{e}")
+    #             return
 
-            if not data:
-                messagebox.showerror("Not Found", "Membership record not found.")
-                return
+    #         if not data:
+    #             messagebox.showerror("Not Found", "Membership record not found.")
+    #             return
 
-            fields = [("Role", data[0]), ("Committee", data[1]), ("Status", data[2])]
-            entries = {}
+    #         fields = [("Role", data[0]), ("Committee", data[1]), ("Status", data[2])]
+    #         entries = {}
 
-            for i, (label, value) in enumerate(fields):
-                tk.Label(form_frame, text=label, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=5, pady=4)
-                entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
-                entry.insert(0, value if value else "")
-                entry.grid(row=i, column=1, padx=5, pady=4)
-                entries[label] = entry
+    #         for i, (label, value) in enumerate(fields):
+    #             tk.Label(form_frame, text=label, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=5, pady=4)
+    #             entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
+    #             entry.insert(0, value if value else "")
+    #             entry.grid(row=i, column=1, padx=5, pady=4)
+    #             entries[label] = entry
             
-            #submit function
-            def submit_update():
-                values = {label: entry.get().strip() for label, entry in entries.items()}
-                valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
-                valid_sem = ["1st", "2nd", "Midyear"]
+    #         #submit function
+    #         def submit_update():
+    #             values = {label: entry.get().strip() for label, entry in entries.items()}
+    #             valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
+    #             valid_sem = ["1st", "2nd", "Midyear"]
 
-                if values["Status"] not in valid_status:
-                    messagebox.showwarning("Invalid Input", f"Status must be one of: {', '.join(valid_status)}")
-                    return
+    #             if values["Status"] not in valid_status:
+    #                 messagebox.showwarning("Invalid Input", f"Status must be one of: {', '.join(valid_status)}")
+    #                 return
 
-                if sem not in valid_sem:
-                    messagebox.showwarning("Invalid Input", f"Semester must be one of: {', '.join(valid_sem)}")
-                    return
+    #             if sem not in valid_sem:
+    #                 messagebox.showwarning("Invalid Input", f"Semester must be one of: {', '.join(valid_sem)}")
+    #                 return
 
-                try:
-                    cursor.execute("""
-                        UPDATE SERVES
-                        SET role=%s, committee=%s, status=%s
-                        WHERE student_num=%s AND org_id=%s AND academic_year=%s AND academic_sem=%s
-                    """, (
-                        values["Role"], values["Committee"], values["Status"],
-                        student_num, org_id, year, sem
-                    ))
-                    conn.commit()
-                    messagebox.showinfo("Success", "Membership record updated successfully.")
-                except Exception as e:
-                    conn.rollback()
-                    messagebox.showerror("Error", f"Update failed:\n{e}")
+    #             try:
+    #                 cursor.execute("""
+    #                     UPDATE SERVES
+    #                     SET role=%s, committee=%s, status=%s
+    #                     WHERE student_num=%s AND org_id=%s AND academic_year=%s AND academic_sem=%s
+    #                 """, (
+    #                     values["Role"], values["Committee"], values["Status"],
+    #                     student_num, org_id, year, sem
+    #                 ))
+    #                 conn.commit()
+    #                 messagebox.showinfo("Success", "Membership record updated successfully.")
+    #             except Exception as e:
+    #                 conn.rollback()
+    #                 messagebox.showerror("Error", f"Update failed:\n{e}")
 
-            #update button
-            tk.Button(form_frame, text="Update", bg="#D1E7DD", font=("Arial", 11, "bold"),
-                    command=submit_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
+    #         #update button
+    #         tk.Button(form_frame, text="Update", bg="#D1E7DD", font=("Arial", 11, "bold"),
+    #                 command=submit_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
 
 
 
@@ -1418,75 +1692,75 @@ def UI():
 
 
 
-    def UpdateMember(content_frame, student_num): 
-        # Clear UI
-        for widget in content_frame.winfo_children():
-            widget.destroy()
+    # def UpdateMember(content_frame, student_num): 
+    #     # Clear UI
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
 
-        # Message label for feedback
-        message_label = tk.Label(content_frame, text="", font=("Arial", 11))
-        message_label.grid(row=0, column=0, columnspan=2, pady=(5, 15))
+    #     # Message label for feedback
+    #     message_label = tk.Label(content_frame, text="", font=("Arial", 11))
+    #     message_label.grid(row=0, column=0, columnspan=2, pady=(5, 15))
 
-        # Fetch member details
-        try:
-            cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
-            member = cursor.fetchone()
-        except Exception as e:
-            message_label.config(text=f"Could not retrieve member: {e}")
-            return
+    #     # Fetch member details
+    #     try:
+    #         cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
+    #         member = cursor.fetchone()
+    #     except Exception as e:
+    #         message_label.config(text=f"Could not retrieve member: {e}")
+    #         return
 
-        if member is None:
-            message_label.config(text="Your member record was not found.")
-            return
+    #     if member is None:
+    #         message_label.config(text="Your member record was not found.")
+    #         return
 
-        # Column layout
-        fields = [
-            ("Username", member[1]),
-            ("Password", member[2]),
-            ("First Name", member[3]),
-            ("Middle Name", member[4]),
-            ("Last Name", member[5]),
-            ("Course", member[6]),
-            ("Sex (M/F)", member[7])
-        ]
+    #     # Column layout
+    #     fields = [
+    #         ("Username", member[1]),
+    #         ("Password", member[2]),
+    #         ("First Name", member[3]),
+    #         ("Middle Name", member[4]),
+    #         ("Last Name", member[5]),
+    #         ("Course", member[6]),
+    #         ("Sex (M/F)", member[7])
+    #     ]
 
-        entries = {}
-
-        
-        for i, (label_text, value) in enumerate(fields, start=1):
-            tk.Label(content_frame, text=label_text, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=10, pady=5)
-            entry = tk.Entry(content_frame, show="*" if "Password" in label_text else None, font=("Arial", 11), width=30)
-            entry.insert(0, value if value is not None else "")
-            entry.grid(row=i, column=1, padx=10, pady=5)
-            entries[label_text] = entry
-
-
-        def submit_update():
-            values = {label: entry.get().strip() for label, entry in entries.items()}
-            sex = values["Sex (M/F)"].upper()
-            if sex not in ["M", "F"]:
-                message_label.config(text="Sex must be 'M' or 'F'.")
-                return
-
-            try:
-                cursor.execute("""
-                    UPDATE MEMBER 
-                    SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
-                    WHERE student_num=%s
-                """, (
-                    values["Username"], values["Password"], values["First Name"],
-                    values["Middle Name"], values["Last Name"], values["Course"],
-                    sex, student_num
-                ))
-                conn.commit()
-                message_label.config(text="Updated.")
-            except mysql.connector.Error as e:
-                conn.rollback()
-                message_label.config(text=f"Update failed: {e}")
+    #     entries = {}
 
         
-        tk.Button(content_frame, text="Update", font=("Arial", 11, "bold"), bg="#D1E7DD", fg="black",
-                command=submit_update).grid(row=len(fields) + 1, column=0, columnspan=2, pady=20)
+    #     for i, (label_text, value) in enumerate(fields, start=1):
+    #         tk.Label(content_frame, text=label_text, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=10, pady=5)
+    #         entry = tk.Entry(content_frame, show="*" if "Password" in label_text else None, font=("Arial", 11), width=30)
+    #         entry.insert(0, value if value is not None else "")
+    #         entry.grid(row=i, column=1, padx=10, pady=5)
+    #         entries[label_text] = entry
+
+
+    #     def submit_update():
+    #         values = {label: entry.get().strip() for label, entry in entries.items()}
+    #         sex = values["Sex (M/F)"].upper()
+    #         if sex not in ["M", "F"]:
+    #             message_label.config(text="Sex must be 'M' or 'F'.")
+    #             return
+
+    #         try:
+    #             cursor.execute("""
+    #                 UPDATE MEMBER 
+    #                 SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
+    #                 WHERE student_num=%s
+    #             """, (
+    #                 values["Username"], values["Password"], values["First Name"],
+    #                 values["Middle Name"], values["Last Name"], values["Course"],
+    #                 sex, student_num
+    #             ))
+    #             conn.commit()
+    #             message_label.config(text="Updated.")
+    #         except mysql.connector.Error as e:
+    #             conn.rollback()
+    #             message_label.config(text=f"Update failed: {e}")
+
+        
+    #     tk.Button(content_frame, text="Update", font=("Arial", 11, "bold"), bg="#D1E7DD", fg="black",
+    #             command=submit_update).grid(row=len(fields) + 1, column=0, columnspan=2, pady=20)
 
 
     def run_query(query, params=()):
@@ -1512,153 +1786,153 @@ def UI():
 
 
    
-    def run_query1(content_frame, org_id, cursor):
-        for widget in content_frame.winfo_children():
-            widget.destroy()
+    # def run_query1(content_frame, org_id, cursor):
+    #     for widget in content_frame.winfo_children():
+    #         widget.destroy()
 
-        query = """
-        SELECT m.student_num, m.fname, m.lname, s.role, s.status, m.sex, m.course, s.academic_year, s.committee
-        FROM MEMBER m JOIN SERVES s ON m.student_num = s.student_num
-        WHERE s.org_id = %s
-        ORDER BY s.role, s.status, m.sex, m.course, s.academic_year
-        """
-        try:
-            cursor.execute(query, (org_id,))
-            rows = cursor.fetchall()
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to run query:\n{e}")
-            return
+    #     query = """
+    #     SELECT m.student_num, m.fname, m.lname, s.role, s.status, m.sex, m.course, s.academic_year, s.committee
+    #     FROM MEMBER m JOIN SERVES s ON m.student_num = s.student_num
+    #     WHERE s.org_id = %s
+    #     ORDER BY s.role, s.status, m.sex, m.course, s.academic_year
+    #     """
+    #     try:
+    #         cursor.execute(query, (org_id,))
+    #         rows = cursor.fetchall()
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Failed to run query:\n{e}")
+    #         return
 
-        if not rows:
-            messagebox.showinfo("Query", "No data found.")
-            return
+    #     if not rows:
+    #         messagebox.showinfo("Query", "No data found.")
+    #         return
 
-        content_frame.configure(bg='#D6F0FF')
-        style = ttk.Style()
-        style.theme_use('clam')
-        style.configure("Treeview",
-                        background="#FFD6E8",
-                        foreground="#000000",
-                        fieldbackground="#FFD6E8",
-                        rowheight=25,
-                        font=('Segoe UI', 10))
-        style.configure("Treeview.Heading",
-                        background="#D6F0FF",
-                        foreground="#000000",
-                        font=('Segoe UI', 10, 'bold'))
+    #     content_frame.configure(bg='#D6F0FF')
+    #     style = ttk.Style()
+    #     style.theme_use('clam')
+    #     style.configure("Treeview",
+    #                     background="#FFD6E8",
+    #                     foreground="#000000",
+    #                     fieldbackground="#FFD6E8",
+    #                     rowheight=25,
+    #                     font=('Segoe UI', 10))
+    #     style.configure("Treeview.Heading",
+    #                     background="#D6F0FF",
+    #                     foreground="#000000",
+    #                     font=('Segoe UI', 10, 'bold'))
 
-        tree = ttk.Treeview(content_frame, columns=(
-            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Edit", "Delete"
-        ), show='headings', selectmode='none')
+    #     tree = ttk.Treeview(content_frame, columns=(
+    #         "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Edit", "Delete"
+    #     ), show='headings', selectmode='none')
 
-        columns = {
-            "Stud No": 80,
-            "Name": 160,
-            "Role": 120,
-            "Status": 80,
-            "Sex": 50,
-            "Course": 150,
-            "Year": 60,
-            "Committee": 120,
-            "Edit": 50,
-            "Delete": 60
-        }
+    #     columns = {
+    #         "Stud No": 80,
+    #         "Name": 160,
+    #         "Role": 120,
+    #         "Status": 80,
+    #         "Sex": 50,
+    #         "Course": 150,
+    #         "Year": 60,
+    #         "Committee": 120,
+    #         "Edit": 50,
+    #         "Delete": 60
+    #     }
 
-        for col, width in columns.items():
-            tree.heading(col, text=col)
-            tree.column(col, width=width, anchor='center' if col in ["Edit", "Delete"] else 'w')
+    #     for col, width in columns.items():
+    #         tree.heading(col, text=col)
+    #         tree.column(col, width=width, anchor='center' if col in ["Edit", "Delete"] else 'w')
 
-        for r in rows:
-            name = f"{r[1]} {r[2]}".strip()
-            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Edit", "Delete")
-            tree.insert("", "end", values=values)
+    #     for r in rows:
+    #         name = f"{r[1]} {r[2]}".strip()
+    #         values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Edit", "Delete")
+    #         tree.insert("", "end", values=values)
 
-        vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
-        tree.configure(yscrollcommand=vsb.set)
-        tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
-        vsb.pack(side='right', fill='y')
+    #     vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
+    #     tree.configure(yscrollcommand=vsb.set)
+    #     tree.pack(side='left', fill='both', expand=True, padx=10, pady=10)
+    #     vsb.pack(side='right', fill='y')
 
-        def on_tree_click(event):
-            region = tree.identify("region", event.x, event.y)
-            if region != "cell":
-                return
+    #     def on_tree_click(event):
+    #         region = tree.identify("region", event.x, event.y)
+    #         if region != "cell":
+    #             return
 
-            col = tree.identify_column(event.x)
-            row_id = tree.identify_row(event.y)
-            if not row_id:
-                return
+    #         col = tree.identify_column(event.x)
+    #         row_id = tree.identify_row(event.y)
+    #         if not row_id:
+    #             return
 
-            values = tree.item(row_id, "values")
-            student_num = values[0]
+    #         values = tree.item(row_id, "values")
+    #         student_num = values[0]
 
 
-            if col == f"#{len(columns) - 1}":  
+    #         if col == f"#{len(columns) - 1}":  
                 
-                def save_edit():
-                    new_role = role_var.get().strip()
-                    new_status = status_var.get().strip()
-                    new_year = year_var.get().strip()
-                    new_committee = committee_var.get().strip()
+    #             def save_edit():
+    #                 new_role = role_var.get().strip()
+    #                 new_status = status_var.get().strip()
+    #                 new_year = year_var.get().strip()
+    #                 new_committee = committee_var.get().strip()
 
-                    try:
-                        cursor.execute("""
-                            UPDATE SERVES 
-                            SET role = %s, status = %s, academic_year = %s, committee = %s
-                            WHERE student_num = %s AND org_id = %s
-                        """, (new_role, new_status, new_year, new_committee, student_num, org_id))
-                        conn.commit()
-                        messagebox.showinfo("Success", "Membership updated successfully!")
-                        edit_window.destroy()
-                        run_query1(content_frame, org_id, cursor)  
-                    except Exception as e:
-                        messagebox.showerror("Error", f"Failed to update membership:\n{e}")
-                        conn.rollback()
+    #                 try:
+    #                     cursor.execute("""
+    #                         UPDATE SERVES 
+    #                         SET role = %s, status = %s, academic_year = %s, committee = %s
+    #                         WHERE student_num = %s AND org_id = %s
+    #                     """, (new_role, new_status, new_year, new_committee, student_num, org_id))
+    #                     conn.commit()
+    #                     messagebox.showinfo("Success", "Membership updated successfully!")
+    #                     edit_window.destroy()
+    #                     run_query1(content_frame, org_id, cursor)  
+    #                 except Exception as e:
+    #                     messagebox.showerror("Error", f"Failed to update membership:\n{e}")
+    #                     conn.rollback()
 
                 
-                current_role = values[2]
-                current_status = values[3]
-                current_year = values[6]
-                current_committee = values[7]
+    #             current_role = values[2]
+    #             current_status = values[3]
+    #             current_year = values[6]
+    #             current_committee = values[7]
 
-                edit_window = tk.Toplevel(content_frame)
-                edit_window.title(f"Edit Membership for {student_num}")
-                edit_window.geometry("350x250")
-                edit_window.configure(bg='#D6F0FF')
+    #             edit_window = tk.Toplevel(content_frame)
+    #             edit_window.title(f"Edit Membership for {student_num}")
+    #             edit_window.geometry("350x250")
+    #             edit_window.configure(bg='#D6F0FF')
 
-                tk.Label(edit_window, text="Role:", bg='#D6F0FF').grid(row=0, column=0, sticky='e', padx=10, pady=5)
-                role_var = tk.StringVar(value=current_role)
-                tk.Entry(edit_window, textvariable=role_var).grid(row=0, column=1, padx=10, pady=5)
+    #             tk.Label(edit_window, text="Role:", bg='#D6F0FF').grid(row=0, column=0, sticky='e', padx=10, pady=5)
+    #             role_var = tk.StringVar(value=current_role)
+    #             tk.Entry(edit_window, textvariable=role_var).grid(row=0, column=1, padx=10, pady=5)
 
-                tk.Label(edit_window, text="Status:", bg='#D6F0FF').grid(row=1, column=0, sticky='e', padx=10, pady=5)
-                status_var = tk.StringVar(value=current_status)
-                tk.Entry(edit_window, textvariable=status_var).grid(row=1, column=1, padx=10, pady=5)
+    #             tk.Label(edit_window, text="Status:", bg='#D6F0FF').grid(row=1, column=0, sticky='e', padx=10, pady=5)
+    #             status_var = tk.StringVar(value=current_status)
+    #             tk.Entry(edit_window, textvariable=status_var).grid(row=1, column=1, padx=10, pady=5)
 
-                tk.Label(edit_window, text="Academic Year:", bg='#D6F0FF').grid(row=2, column=0, sticky='e', padx=10, pady=5)
-                year_var = tk.StringVar(value=current_year)
-                tk.Entry(edit_window, textvariable=year_var).grid(row=2, column=1, padx=10, pady=5)
+    #             tk.Label(edit_window, text="Academic Year:", bg='#D6F0FF').grid(row=2, column=0, sticky='e', padx=10, pady=5)
+    #             year_var = tk.StringVar(value=current_year)
+    #             tk.Entry(edit_window, textvariable=year_var).grid(row=2, column=1, padx=10, pady=5)
 
-                tk.Label(edit_window, text="Committee:", bg='#D6F0FF').grid(row=3, column=0, sticky='e', padx=10, pady=5)
-                committee_var = tk.StringVar(value=current_committee)
-                tk.Entry(edit_window, textvariable=committee_var).grid(row=3, column=1, padx=10, pady=5)
+    #             tk.Label(edit_window, text="Committee:", bg='#D6F0FF').grid(row=3, column=0, sticky='e', padx=10, pady=5)
+    #             committee_var = tk.StringVar(value=current_committee)
+    #             tk.Entry(edit_window, textvariable=committee_var).grid(row=3, column=1, padx=10, pady=5)
 
-                tk.Button(edit_window, text="Save", bg="#FFD6E8", command=save_edit).grid(row=4, column=0, columnspan=2, pady=15)
+    #             tk.Button(edit_window, text="Save", bg="#FFD6E8", command=save_edit).grid(row=4, column=0, columnspan=2, pady=15)
 
-            # Delete column is last (#10)
-            elif col == f"#{len(columns)}":
-                confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
-                if not confirm:
-                    return
+    #         # Delete column is last (#10)
+    #         elif col == f"#{len(columns)}":
+    #             confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
+    #             if not confirm:
+    #                 return
 
-                try:
-                    cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
-                    conn.commit()
-                    messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
-                    run_query1(content_frame, org_id, cursor)  # refresh table
-                except Exception as e:
-                    messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
-                    conn.rollback()
+    #             try:
+    #                 cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
+    #                 conn.commit()
+    #                 messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
+    #                 run_query1(content_frame, org_id, cursor)  # refresh table
+    #             except Exception as e:
+    #                 messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
+    #                 conn.rollback()
 
-        tree.bind("<Button-1>", on_tree_click)
+    #     tree.bind("<Button-1>", on_tree_click)
 
 
     def query2(content_frame, org_id):
