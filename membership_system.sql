@@ -72,14 +72,15 @@ INSERT INTO ORGANIZATION VALUES
 INSERT INTO FEE VALUES
 ('FEE001', 'Membership fee', 143.00, '2024-05-12', '2025-05-10', '2023-00001', 'ORG001'),
 ('FEE002', 'Membership fee', 150.00, '2024-05-02', '2025-05-10', '2023-00006', 'ORG003'),
-('FEE003', 'Event fee', 200.00, NULL, '2023-06-03', '2023-00005', 'ORG002'), -- date_paid NULL
+('FEE003', 'Event fee', 200.00, NULL, '2023-06-03', '2023-00005', 'ORG001'), -- date_paid NULL
 ('FEE004', 'Late payment', 134.00, '2023-04-24', '2025-04-15', '2023-00003', NULL); -- org_id NULL
 
 INSERT INTO SERVES VALUES
 ('2023-00001', 'ORG001', 'President', 'Executive', 'Active', '2024-2025', '1st'),
 ('2023-00002', 'ORG001', 'Vice President', 'Executive', 'Active', '2024-2025', '1st'),
+('2023-00002', 'ORG001', 'Member', 'Member', 'Inactive', '2024-2025', '2nd'),
 ('2023-00003', 'ORG002', 'Member', 'Events', 'Inactive', '2024-2025', '2nd'),
-('2023-00004', 'ORG002', 'Muse', 'Events', 'Inactive', '2024-2025', '2nd'),
+('2023-00004', 'ORG002', 'Muse', 'Events', 'Active', '2024-2025', '2nd'),
 ('2023-00005', 'ORG001', 'Treasurer', 'Finance', 'Active', '2024-2025', 'Midyear'),
 ('2023-00006', 'ORG001', 'Escort', 'Finance', 'Active', '2024-2025', 'Midyear'),
 ('2022-00001', 'ORG001', 'Escort', 'Finance', 'Active', '2023-2024', '2nd'),
@@ -87,7 +88,7 @@ INSERT INTO SERVES VALUES
 ('2022-00003', 'ORG002', 'Member', 'Events', 'Inactive', '2024-2025', '2nd'),
 ('2022-00004', 'ORG002', 'Muse', 'Events', 'Inactive', '2024-2025', '2nd'),
 ('2022-00005', 'ORG003', 'Treasurer', 'Finance', 'Active', '2024-2025', 'Midyear'),
-('2022-00006', 'ORG001', 'Escort', 'Finance', 'Active', '2024-2025', 'Midyear');
+('2022-00006', 'ORG001', 'President', 'Finance', 'Active', '2023-2024', '1st');
 
 -- presents all the students details na same ng same sa student member and status (may org or wala)
 SELECT M.student_num, M.fname, M.lname, S.org_id, S.role, S.committee, S.status FROM MEMBER M LEFT JOIN SERVES S ON M.student_num = S.student_num;

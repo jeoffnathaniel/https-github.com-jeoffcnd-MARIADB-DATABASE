@@ -13,7 +13,7 @@ SELECT [Variables] FROM fee WHERE student_number=[studno] AND date_paid IS NULL
 
 
 4.	View all executive committee members of a given organization for a given academic year. 
-SELECT [Variables] FROM member NATURAL JOIN serves WHERE organization_id=[orgid] AND academic_year=[acadyear] AND role IN([list of executive roles])
+SELECT [Variables] FROM member NATURAL JOIN serves WHERE organization_id=[orgid] AND academic_year=[acadyear] AND role!='Member'
 
 
 5.	View all Presidents (or any other role) of a given organization for every academic year in reverse chronological order (current to past). 
