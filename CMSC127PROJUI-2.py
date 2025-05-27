@@ -24,7 +24,7 @@ def UI():
     buttonclickedactive = "#FFC8E7"
 
 
-    def show_login_register():
+    def show_login_register(buttonbackground, buttonfont, buttonclickedactive):
             for widget in root.winfo_children():
                 widget.destroy()
 
@@ -194,10 +194,14 @@ def UI():
 
     def show_login_screen(root):
         root.configure(bg="#FAFCFF")
+        buttonbackground = "#CAE3FF"  
+        buttonfont = "black"
+        buttonclickedactive = "#FFD6E8" 
+
 
         for widget in root.winfo_children():
             widget.destroy()
-        show_login_register()
+        show_login_register(buttonbackground, buttonfont, buttonclickedactive)
 
         
     #ORG VIEW
@@ -595,7 +599,7 @@ def UI():
         load_content(welcome_view, content, student_num)
 
     # show login/register at start
-    show_login_register()
+    show_login_register(buttonbackground, buttonfont, buttonclickedactive)
 
 
     # modify to show only for specific org
@@ -1532,20 +1536,20 @@ def UI():
         content_frame.configure(bg='#D6F0FF')
         style = ttk.Style()
         style.theme_use('clam')
-        style.configure("Treeview", 
-                        background="#FFD6E8",   
+        style.configure("Treeview",
+                        background="#FFD6E8",
                         foreground="#000000",
                         fieldbackground="#FFD6E8",
                         rowheight=25,
                         font=('Segoe UI', 10))
-        style.configure("Treeview.Heading", 
-                        background="#D6F0FF",  
+        style.configure("Treeview.Heading",
+                        background="#D6F0FF",
                         foreground="#000000",
                         font=('Segoe UI', 10, 'bold'))
 
         tree = ttk.Treeview(content_frame, columns=(
-            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Delete"
-        ), show='headings', selectmode='none') 
+            "Stud No", "Name", "Role", "Status", "Sex", "Course", "Year", "Committee", "Edit", "Delete"
+        ), show='headings', selectmode='none')
 
         columns = {
             "Stud No": 80,
@@ -1556,16 +1560,17 @@ def UI():
             "Course": 150,
             "Year": 60,
             "Committee": 120,
-            "Delete": 80
+            "Edit": 50,
+            "Delete": 60
         }
 
         for col, width in columns.items():
             tree.heading(col, text=col)
-            tree.column(col, width=width, anchor='center' if col=="Delete" else 'w')
+            tree.column(col, width=width, anchor='center' if col in ["Edit", "Delete"] else 'w')
 
         for r in rows:
             name = f"{r[1]} {r[2]}".strip()
-            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Delete")
+            values = (r[0], name, r[3], r[4], r[5], r[6], r[7], r[8], "Edit", "Delete")
             tree.insert("", "end", values=values)
 
         vsb = ttk.Scrollbar(content_frame, orient="vertical", command=tree.yview)
@@ -1577,10 +1582,8 @@ def UI():
             region = tree.identify("region", event.x, event.y)
             if region != "cell":
                 return
-            col = tree.identify_column(event.x)
-            if col != f"#{len(columns)}":
-                return
 
+            col = tree.identify_column(event.x)
             row_id = tree.identify_row(event.y)
             if not row_id:
                 return
@@ -1588,20 +1591,75 @@ def UI():
             values = tree.item(row_id, "values")
             student_num = values[0]
 
-            confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
-            if not confirm:
-                return
 
-            try:
-                cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
-                conn.commit()
-                messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
-                run_query1(content_frame, org_id, cursor)  # refresh table
-            except Exception as e:
-                messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
-                conn.rollback()
+            if col == f"#{len(columns) - 1}":  
+                
+                def save_edit():
+                    new_role = role_var.get().strip()
+                    new_status = status_var.get().strip()
+                    new_year = year_var.get().strip()
+                    new_committee = committee_var.get().strip()
+
+                    try:
+                        cursor.execute("""
+                            UPDATE SERVES 
+                            SET role = %s, status = %s, academic_year = %s, committee = %s
+                            WHERE student_num = %s AND org_id = %s
+                        """, (new_role, new_status, new_year, new_committee, student_num, org_id))
+                        conn.commit()
+                        messagebox.showinfo("Success", "Membership updated successfully!")
+                        edit_window.destroy()
+                        run_query1(content_frame, org_id, cursor)  
+                    except Exception as e:
+                        messagebox.showerror("Error", f"Failed to update membership:\n{e}")
+                        conn.rollback()
+
+                
+                current_role = values[2]
+                current_status = values[3]
+                current_year = values[6]
+                current_committee = values[7]
+
+                edit_window = tk.Toplevel(content_frame)
+                edit_window.title(f"Edit Membership for {student_num}")
+                edit_window.geometry("350x250")
+                edit_window.configure(bg='#D6F0FF')
+
+                tk.Label(edit_window, text="Role:", bg='#D6F0FF').grid(row=0, column=0, sticky='e', padx=10, pady=5)
+                role_var = tk.StringVar(value=current_role)
+                tk.Entry(edit_window, textvariable=role_var).grid(row=0, column=1, padx=10, pady=5)
+
+                tk.Label(edit_window, text="Status:", bg='#D6F0FF').grid(row=1, column=0, sticky='e', padx=10, pady=5)
+                status_var = tk.StringVar(value=current_status)
+                tk.Entry(edit_window, textvariable=status_var).grid(row=1, column=1, padx=10, pady=5)
+
+                tk.Label(edit_window, text="Academic Year:", bg='#D6F0FF').grid(row=2, column=0, sticky='e', padx=10, pady=5)
+                year_var = tk.StringVar(value=current_year)
+                tk.Entry(edit_window, textvariable=year_var).grid(row=2, column=1, padx=10, pady=5)
+
+                tk.Label(edit_window, text="Committee:", bg='#D6F0FF').grid(row=3, column=0, sticky='e', padx=10, pady=5)
+                committee_var = tk.StringVar(value=current_committee)
+                tk.Entry(edit_window, textvariable=committee_var).grid(row=3, column=1, padx=10, pady=5)
+
+                tk.Button(edit_window, text="Save", bg="#FFD6E8", command=save_edit).grid(row=4, column=0, columnspan=2, pady=15)
+
+            # Delete column is last (#10)
+            elif col == f"#{len(columns)}":
+                confirm = messagebox.askyesno("Confirm Delete", f"Delete membership of student {student_num} from organization?")
+                if not confirm:
+                    return
+
+                try:
+                    cursor.execute("DELETE FROM SERVES WHERE student_num = %s AND org_id = %s", (student_num, org_id))
+                    conn.commit()
+                    messagebox.showinfo("Deleted", f"Membership of student {student_num} deleted.")
+                    run_query1(content_frame, org_id, cursor)  # refresh table
+                except Exception as e:
+                    messagebox.showerror("Error", f"Failed to delete membership:\n{e}")
+                    conn.rollback()
 
         tree.bind("<Button-1>", on_tree_click)
+
 
     def query2(content_frame, org_id):
         for widget in content_frame.winfo_children():
