@@ -7,9 +7,9 @@ from tkinter import ttk
 
 conn = mysql.connector.connect(
     host="localhost",
-    user="trial",
-    password="trialpw",
-    database="trial"
+    user="127project",
+    password="127",
+    database="membership_system"
 )
 cursor = conn.cursor()
 
@@ -18,15 +18,12 @@ cursor = conn.cursor()
 def UI():
     root = tk.Tk()
     root.title("Membership Management System")
-    root.geometry("1080x720")
+    root.geometry("1420x720")
     root.configure(bg="#FAFCFF")
-
     buttonbackground = "#A8D0FF"
     buttonfont = "black"
     buttonclickedactive = "#FFD0F6"
 
-
-    
 
     def show_login_screen(root):
         # clear root
@@ -128,7 +125,7 @@ def UI():
             add_window = tk.Toplevel(root)
             add_window.title("Add Organization")
             add_window.geometry("400x600")
-            add_window.grab_set()  # Make this window modal
+            add_window.grab_set()  
 
             #dictionary for storing text input fields
             entries = {}  
@@ -244,7 +241,7 @@ def UI():
             widget.destroy()
         root.configure(bg="#FAFCFF")
 
-        # Sidebar and content layout
+        #sidebar and content layout
         sidebar = tk.Frame(root, bg="#FFE8FB", width=200)
         sidebar.pack(side="left", fill="y")
 
@@ -271,8 +268,8 @@ def UI():
         def delete_fee(content, org_id):
             DeleteFee(content, org_id)
 
-        def view_all_memberships(content, org_id):
-            ViewAllServes(content, org_id)
+        def update_fee(content, org_id):
+            UpdateFee(content, org_id)
 
         def add_membership(content, org_id):
             AddMembership(content, org_id)
@@ -280,20 +277,45 @@ def UI():
         def delete_membership(content, org_id):
             DeleteMembership(content, org_id)
 
+        def update_membership(content, org_id):
+            UpdateMembership(content, org_id)
+
         def startquery1(org_id):
             run_query1(content, org_id, cursor)
         
         def startquery2(content, org_id):
             query2(content, org_id)
 
-        def startquery3(content, org_id):
-            query3(content, org_id)
+        def startquery4(content, org_id):
+            for widget in content.winfo_children():
+                widget.destroy()
 
+            selection_frame = tk.Frame(content)
+            selection_frame.pack(pady=10)
 
-        entries = {}
-        def startquery4(content, org_id, entries):
-            acad_year = entries["Academic Year"].get()
-            query4(content, org_id,acad_year)
+            tk.Label(selection_frame, text="Select Academic Year:", font=('Arial', 11, 'bold')).pack(pady=5)
+
+            try:
+                cursor.execute("""
+                    SELECT DISTINCT academic_year
+                    FROM SERVES
+                    WHERE org_id = %s
+                    ORDER BY academic_year DESC
+                """, (org_id,))
+                years = cursor.fetchall()
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to load academic years:\n{e}")
+                return
+
+            if not years:
+                tk.Label(selection_frame, text="No academic years found.").pack()
+                return
+
+            #create a button for each academic year
+            for year_tuple in years:
+                year = year_tuple[0]
+                tk.Button(selection_frame, text=year, width=20,
+                        command=lambda y=year: query4(content, org_id, y)).pack(pady=2)
 
         def startquery5(content, org_id):
             query5(content, org_id)
@@ -389,11 +411,11 @@ def UI():
             submit_btn = tk.Button(content, text="Show Late Payments", command=on_submit)
             submit_btn.grid(row=4, column=0, columnspan=max(len(semesters), len(years), 1), pady=10)
 
-
         def query6(content, org_id, acad_sem, acad_year):
             
             for widget in content.winfo_children():
-                if isinstance(widget, tk.Label) and widget.cget("text").startswith("Late Payments"):
+                info = widget.grid_info()
+                if info and int(info["row"]) >= 5:
                     widget.destroy()
 
             try:
@@ -431,7 +453,6 @@ def UI():
             except Exception as e:
                 messagebox.showerror("Failed to load late payments", str(e))
 
-
         def startquery7(content, org_id):
             query7(content, org_id)
 
@@ -453,26 +474,27 @@ def UI():
 
 
         # add all buttons
-        add_sidebar_button("View All Members", view_all_members, content, org_id)
+        # add_sidebar_button("View All Members", view_all_members, content, org_id)
         add_sidebar_button("View All Fees", view_all_fees, content, org_id)
         add_sidebar_button("Add Fee", add_fee, content, org_id)
         add_sidebar_button("Delete Fee", delete_fee, content, org_id)
-        add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
+        add_sidebar_button("Update Fee", update_fee, content, org_id)
+        # add_sidebar_button("View All Memberships", view_all_memberships, content, org_id)
         add_sidebar_button("Add Membership Record", add_membership, content, org_id)
         add_sidebar_button("Delete Membership Record", delete_membership, content, org_id)
+        add_sidebar_button("Update Membership Record", update_membership, content, org_id)
 
 
         # per queries
-        add_sidebar_button("View all members by category", startquery1, org_id)
-        add_sidebar_button("Members with unpaid fees for a semester/year", startquery2, content, org_id)
-        add_sidebar_button("Members unpaid fees for all organization", startquery3,content, org_id)
-        add_sidebar_button("wala laman Executive committee members by role/year", startquery4, content, org_id, entries)
-        add_sidebar_button("Members by role", startquery5, content, org_id)
-        add_sidebar_button("Late payments by members in semester/year", startquery6, content, org_id)
-        add_sidebar_button("wala Active vs inactive member in last given semester", startquery7, content, org_id)
-        add_sidebar_button("wala Organizations a member serves in with roles", startquery8, content, org_id)
-        add_sidebar_button("Fee payment history for a member in organization", startquery9, content, org_id)
-        add_sidebar_button("Members in the organization for a specific year/semester", startquery10, content, org_id)
+        add_sidebar_button("View All Members", startquery1, org_id)
+        add_sidebar_button("View Members With Debt", startquery2, content, org_id)
+        add_sidebar_button("View Executive Committee Members", startquery4, content, org_id)
+        add_sidebar_button("View Members By Role", startquery5, content, org_id)
+        add_sidebar_button("View Late Payments", startquery6, content, org_id)
+        add_sidebar_button("View Active vs. Inactive", startquery7, content, org_id)
+        add_sidebar_button("View Alumni Members", startquery8, content, org_id)
+        add_sidebar_button("View Total Unpaid and Paid Fees", startquery9, content, org_id)
+        add_sidebar_button("View Highest Debt", startquery10, content, org_id)
 
         def logout():
             for widget in root.winfo_children():
@@ -484,8 +506,26 @@ def UI():
                 command=logout).pack(side="bottom", fill="x", padx=10, pady=10)
 
 
-        #default view
-        load_content(view_all_members, content, org_id)
+        #welcome view
+        def welcome_view(content, org_id):
+            try:
+                cursor.execute("SELECT org_name FROM ORGANIZATION WHERE org_id = %s", (org_id,))
+                result = cursor.fetchone()
+                if result:
+                    org_name = result[0]
+                else:
+                    org_name = "Org"
+            except Exception as e:
+                org_name = "Org"
+
+            for widget in content.winfo_children():
+                widget.destroy()
+
+            tk.Label(content, text=f"Welcome, {org_name}!", font=("Arial", 20, "bold"), bg="#FAFCFF").pack(pady=40)
+            tk.Label(content, text="Use the sidebar to navigate.", font=("Arial", 12), bg="#FAFCFF").pack(pady=10)
+
+        #default welcome screen
+        load_content(welcome_view, content, org_id)
 
 
     #MEMBER VIEW
@@ -504,11 +544,14 @@ def UI():
         def update_member(content, student_num):
             UpdateMember(content, student_num)
 
+        def startquery3(content, student_num):
+            query3(content, student_num)
+
         #clear and load content into right panel
         def load_content(view_func, *args):
             for widget in content.winfo_children():
                 widget.destroy()
-            tk.Label(root, text=f"Member Dashboard - {student_num}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
+            tk.Label(content, text=f"Member Dashboard - {student_num}", bg="#FAFCFF", font=("Arial", 16)).pack(pady=20)
             view_func(*args)
 
         def add_sidebar_button(text, func, *args):
@@ -517,6 +560,7 @@ def UI():
                     command=lambda: load_content(func, *args)).pack(fill="x", padx=10, pady=2)
 
         add_sidebar_button("Update Member", update_member, content, student_num)
+        add_sidebar_button("Members unpaid fees for all organization", startquery3, content, student_num)
 
         def logout():
             for widget in root.winfo_children():
@@ -526,6 +570,27 @@ def UI():
         tk.Button(sidebar, text="Logout", font=("Arial", 11), bg="#FFCCCC", fg="black",
                 activebackground="#FF9999", relief="flat",
                 command=logout).pack(side="bottom", fill="x", padx=10, pady=10)
+        
+        #welcome view
+        def welcome_view(content, student_num):
+            try:
+                cursor.execute("SELECT fname FROM MEMBER WHERE student_num = %s", (student_num,))
+                result = cursor.fetchone()
+                if result:
+                    first_name = result[0]
+                else:
+                    first_name = "Member"
+            except Exception as e:
+                first_name = "Member"
+
+            for widget in content.winfo_children():
+                widget.destroy()
+
+            tk.Label(content, text=f"Welcome, {first_name}!", font=("Arial", 20, "bold"), bg="#FAFCFF").pack(pady=40)
+            tk.Label(content, text="Use the sidebar to navigate.", font=("Arial", 12), bg="#FAFCFF").pack(pady=10)
+
+        #default welcome screen
+        load_content(welcome_view, content, student_num)
 
     # show login/register at start
     show_login_register()
@@ -549,15 +614,15 @@ def UI():
             messagebox.showinfo("Members", "No members found.")
             return
 
-        header = f"{'Student Number':<15} | {'Username':<15} | {'Name':<25} | {'Course':<10} | {'Sex':<5}\n"
+        header = f"{'Student Number':<15} | {'Username':<25} | {'Name':<25} | {'Course':<30} | {'Sex':<5}\n"
         separator = "-" * len(header) + "\n"
         display = header + separator
 
         for r in rows:
-            full_name = f"{r[2]} {r[3] or ''} {r[4]}"
-            display += f"{r[0]:<15} | {r[1]:<15} | {full_name:<25} | {r[5]:<10} | {r[6]:<5}\n"
+            full_name = f"{r[2]} {r[3] or ''} {r[4]}".strip()
+            display += f"{str(r[0]):<15} | {str(r[1]):<25} | {full_name:<25} | {str(r[5]):<30} | {str(r[6]):<5}\n"
 
-        text_widget = tk.Text(content_frame, wrap='none', height=20, width=80)
+        text_widget = tk.Text(content_frame, wrap='none', height=20, width=95)
         text_widget.insert('1.0', display)
         text_widget.configure(state='disabled', font=('Courier New', 10))
         text_widget.pack(fill='both', expand=True)
@@ -569,7 +634,7 @@ def UI():
             widget.destroy()
 
         sql = """
-        SELECT fee_id, description, amount, date_paid, payment_deadline, student_num, org_id
+        SELECT fee_id, description, amount, date_paid, payment_deadline, student_num
         FROM FEE
         WHERE org_id = %s
         """
@@ -580,12 +645,12 @@ def UI():
             messagebox.showinfo("Fees", "No fees found.")
             return
 
-        header = f"{'Fee ID':<8} | {'Description':<25} | {'Amount':<8} | {'Date Paid':<12} | {'Deadline':<12} | {'Student Number':<15} | {'Org ID':<10}\n"
+        header = f"{'Fee ID':<8} | {'Description':<25} | {'Amount':<8} | {'Date Paid':<12} | {'Deadline':<12} | {'Student Number':<15}\n"
         separator = "-" * len(header) + "\n"
         display = header + separator
 
         for r in rows:
-            display += f"{str(r[0]):<8} | {str(r[1]):<25} | {str(r[2]):<8} | {str(r[3]):<12} | {str(r[4]):<12} | {str(r[5]):<15} | {str(r[6]):<10}\n"
+            display += f"{str(r[0]):<8} | {str(r[1]):<25} | {str(r[2]):<8} | {str(r[3]):<12} | {str(r[4]):<12} | {str(r[5]):<15}\n"
 
         text_widget = tk.Text(content_frame, wrap='none', height=20, width=90)
         text_widget.insert('1.0', display)
@@ -614,7 +679,7 @@ def UI():
         display = header + separator
 
         for r in rows:
-            display += f"{str(r[0]):<15} | {str(r[1]):<15} | {str(r[2]):<15} | {str(r[3]):<15} | {str(r[4]):<10} | {str(r[5]):<12} | {str(r[6]):<8}\n"
+            display += f"{str(r[0]):<15} | {str(r[1]):<15} | {str(r[2]):<15} | {str(r[3]):<15} | {str(r[4]):<10} | {str(r[5]):<13} | {str(r[6]):<8}\n"
 
         text_widget = tk.Text(content_frame, wrap='none', height=20, width=100)
         text_widget.insert('1.0', display)
@@ -659,35 +724,135 @@ def UI():
                 conn.rollback()
 
         tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
-
-        
-
-
-    # def DeleteOrg():
-        # while True:
-        #     org_id = simpledialog.askstring("Input", "Organization ID to delete:", parent=root)
-        #     if org_id is None:
-        #         return
-        #     if org_id != "":
-        #         break
-        #     messagebox.showwarning("Input needed", "Please enter the Organization ID to proceed.")
-
-        # confirm = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete organization {org_id}?")
-        # if not confirm:
-        #     return
-
-        # try:
-        #     cursor.execute("DELETE FROM ORGANIZATION WHERE org_id = %s", (org_id,))
-        #     conn.commit()
-        #     if cursor.rowcount > 0:
-        #         messagebox.showinfo("Success", "Organization deleted successfully!")
-        #     else:
-        #         messagebox.showinfo("Info", "No organization found with that ID.")
-        # except mysql.connector.Error as e:
-        #     messagebox.showerror("Error", f"Failed to delete organization: {e}")
-        #     conn.rollback()
-
  
+    def UpdateFee(content_frame, org_id):
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        #hold list of members
+        member_frame = tk.Frame(content_frame)
+        member_frame.pack(pady=10)
+
+        #hold list of fees
+        fee_frame = tk.Frame(content_frame)
+        fee_frame.pack(pady=10)
+
+        #hold form
+        form_frame = tk.Frame(content_frame)
+        form_frame.pack(pady=10)
+
+        #show list of members using 
+        try:
+            cursor.execute("""
+                SELECT DISTINCT m.student_num, m.fname, m.lname
+                FROM MEMBER m
+                JOIN FEE f ON m.student_num = f.student_num
+                WHERE f.org_id = %s
+                ORDER BY m.lname, m.fname
+            """, (org_id,))
+            members = cursor.fetchall()
+        except Exception as e:
+            messagebox.showerror("Error", f"Could not load members:\n{e}")
+            return
+
+        tk.Label(member_frame, text="Select a Member:", font=('Arial', 11, 'bold')).pack()
+
+        for m in members:
+            label = f"{m[1]} {m[2]}"
+            tk.Button(member_frame, text=label, width=30,
+                    command=lambda sn=m[0]: show_fees(sn)).pack(pady=2)
+
+        # Step 2: Show fees for selected member
+        def show_fees(student_num):
+            for widget in fee_frame.winfo_children():
+                widget.destroy()
+            for widget in form_frame.winfo_children():
+                widget.destroy()
+
+            try:
+                cursor.execute("""
+                    SELECT fee_id, description
+                    FROM FEE
+                    WHERE org_id = %s AND student_num = %s
+                """, (org_id, student_num))
+                fees = cursor.fetchall()
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not load fees:\n{e}")
+                return
+
+            if not fees:
+                tk.Label(fee_frame, text="No fees found for this member.").pack()
+                return
+
+            tk.Label(fee_frame, text="Select a Fee to Edit:", font=('Arial', 11, 'bold')).pack()
+
+            for fee in fees:
+                frame = tk.Frame(fee_frame)
+                frame.pack(fill='x', pady=2)
+
+                btn = tk.Button(frame, text=f"Fee ID: {fee[0]}", width=15,
+                                command=lambda fid=fee[0]: show_fee_form(fid))
+                btn.pack(side='left', padx=5)
+
+                tk.Label(frame, text=fee[1], anchor='w').pack(side='left', padx=5)
+
+        # Step 3: Show edit form for selected fee
+        def show_fee_form(fee_id):
+            for widget in form_frame.winfo_children():
+                widget.destroy()
+
+            try:
+                cursor.execute("""
+                    SELECT amount, description, date_paid, payment_deadline
+                    FROM FEE
+                    WHERE fee_id = %s
+                """, (fee_id,))
+                data = cursor.fetchone()
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not fetch fee data:\n{e}")
+                return
+
+            if not data:
+                messagebox.showerror("Not Found", "Fee record not found.")
+                return
+
+            fields = [
+                ("Amount", str(data[0])),
+                ("Description", data[1] or ""),
+                ("Date Paid (YYYY-MM-DD)", data[2] if data[2] else ""),
+                ("Payment Deadline (YYYY-MM-DD)", data[3] if data[3] else "")
+            ]
+            entries = {}
+
+            for i, (label, value) in enumerate(fields):
+                tk.Label(form_frame, text=label, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=5, pady=4)
+                entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
+                entry.insert(0, value)
+                entry.grid(row=i, column=1, padx=5, pady=4)
+                entries[label] = entry
+
+            # Step 4: Update logic
+            def submit_fee_update():
+                try:
+                    amount = float(entries["Amount"].get().strip())
+                    description = entries["Description"].get().strip()
+                    date_paid = entries["Date Paid (YYYY-MM-DD)"].get().strip()
+                    deadline = entries["Payment Deadline (YYYY-MM-DD)"].get().strip()
+
+                    cursor.execute("""
+                        UPDATE FEE
+                        SET amount=%s, description=%s, date_paid=%s, payment_deadline=%s
+                        WHERE fee_id = %s
+                    """, (amount, description, date_paid or None, deadline or None, fee_id))
+                    conn.commit()
+                    messagebox.showinfo("Success", "Fee record updated successfully.")
+                except Exception as e:
+                    conn.rollback()
+                    messagebox.showerror("Error", f"Update failed:\n{e}")
+
+            # Submit button
+            tk.Button(form_frame, text="Update", bg="#D1E7DD", font=("Arial", 11, "bold"),
+                    command=submit_fee_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
 
     def ValidateDate(date_text):
         try:
@@ -941,49 +1106,190 @@ def UI():
 
         tk.Button(content_frame, text="Delete", command=confirm_delete).grid(row=1, column=0, columnspan=2, pady=10)
 
-    #function for editing membership record, ask for member student num, fetch the modify
+    #function for editing membership record, ask for acad year, sem, and student num, fetch the modify
     def UpdateMembership(content_frame, org_id):
-        pass   
-
-    #for changing member information
-    def UpdateMember(content_frame, student_num): 
-        # clear UI
         for widget in content_frame.winfo_children():
             widget.destroy()
 
-        # fetch member details based on their own student number
-        cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
-        member = cursor.fetchone()
+        selection_frame = tk.Frame(content_frame)
+        selection_frame.pack(pady=10)
+
+        form_frame = tk.Frame(content_frame)
+        form_frame.pack(pady=10)
+
+        #select academic year
+        try:
+            cursor.execute("SELECT DISTINCT academic_year FROM SERVES WHERE org_id = %s ORDER BY academic_year DESC", (org_id,))
+            years = [row[0] for row in cursor.fetchall()]
+        except Exception as e:
+            messagebox.showerror("Error", f"Could not load academic years:\n{e}")
+            return
+
+        tk.Label(selection_frame, text="Select Academic Year:", font=('Arial', 11, 'bold')).pack()
+        
+        #select sem from chosen year
+        def show_semesters(selected_year):
+            for widget in selection_frame.winfo_children():
+                widget.destroy()
+
+            tk.Label(selection_frame, text=f"Selected Year: {selected_year}", font=('Arial', 11, 'bold')).pack(pady=5)
+
+            try:
+                cursor.execute("SELECT DISTINCT academic_sem FROM SERVES WHERE org_id = %s AND academic_year = %s", (org_id, selected_year))
+                semesters = [row[0] for row in cursor.fetchall()]
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not load semesters:\n{e}")
+                return
+
+            tk.Label(selection_frame, text="Select Semester:", font=('Arial', 11, 'bold')).pack()
+            for sem in semesters:
+                tk.Button(selection_frame, text=sem, width=20,
+                        command=lambda s=sem, y=selected_year: show_students(y, s)).pack(pady=2)
+
+        for year in years:
+            tk.Button(selection_frame, text=year, width=20,
+                    command=lambda y=year: show_semesters(y)).pack(pady=2)
+
+        #select student number from chosen sem and year
+        def show_students(selected_year, selected_sem):
+            for widget in selection_frame.winfo_children():
+                widget.destroy()
+
+            tk.Label(selection_frame, text=f"Year: {selected_year} | Sem: {selected_sem}", font=('Arial', 11, 'bold')).pack(pady=5)
+
+            try:
+                cursor.execute("""
+                    SELECT s.student_num, m.fname, m.lname 
+                    FROM SERVES s JOIN MEMBER m ON s.student_num = m.student_num
+                    WHERE s.org_id = %s AND s.academic_year = %s AND s.academic_sem = %s
+                """, (org_id, selected_year, selected_sem))
+                students = cursor.fetchall()
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not load students:\n{e}")
+                return
+
+            if not students:
+                messagebox.showinfo("Info", "No students found.")
+                return
+
+            tk.Label(selection_frame, text="Select Student:", font=('Arial', 11, 'bold')).pack()
+
+            for s in students:
+                label = f"{s[1]} {s[2]}"  # Only first and last name shown
+                tk.Button(selection_frame, text=label, width=35,
+                        command=lambda sn=s[0], y=selected_year, sem=selected_sem: edit_form(sn, y, sem)).pack(pady=2)
+
+        #show edit form for membership
+        def edit_form(student_num, year, sem):
+            for widget in form_frame.winfo_children():
+                widget.destroy()
+
+            try:
+                cursor.execute("""
+                    SELECT role, committee, status
+                    FROM SERVES
+                    WHERE student_num = %s AND org_id = %s AND academic_year = %s AND academic_sem = %s
+                """, (student_num, org_id, year, sem))
+                data = cursor.fetchone()
+            except Exception as e:
+                messagebox.showerror("Error", f"Could not fetch membership:\n{e}")
+                return
+
+            if not data:
+                messagebox.showerror("Not Found", "Membership record not found.")
+                return
+
+            fields = [("Role", data[0]), ("Committee", data[1]), ("Status", data[2])]
+            entries = {}
+
+            for i, (label, value) in enumerate(fields):
+                tk.Label(form_frame, text=label, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=5, pady=4)
+                entry = tk.Entry(form_frame, font=("Arial", 11), width=30)
+                entry.insert(0, value if value else "")
+                entry.grid(row=i, column=1, padx=5, pady=4)
+                entries[label] = entry
+            
+            #submit function
+            def submit_update():
+                values = {label: entry.get().strip() for label, entry in entries.items()}
+                valid_status = ["Active", "Inactive", "Expelled", "Suspended", "Alumni"]
+                valid_sem = ["1st", "2nd", "Midyear"]
+
+                if values["Status"] not in valid_status:
+                    messagebox.showwarning("Invalid Input", f"Status must be one of: {', '.join(valid_status)}")
+                    return
+
+                if sem not in valid_sem:
+                    messagebox.showwarning("Invalid Input", f"Semester must be one of: {', '.join(valid_sem)}")
+                    return
+
+                try:
+                    cursor.execute("""
+                        UPDATE SERVES
+                        SET role=%s, committee=%s, status=%s
+                        WHERE student_num=%s AND org_id=%s AND academic_year=%s AND academic_sem=%s
+                    """, (
+                        values["Role"], values["Committee"], values["Status"],
+                        student_num, org_id, year, sem
+                    ))
+                    conn.commit()
+                    messagebox.showinfo("Success", "Membership record updated successfully.")
+                except Exception as e:
+                    conn.rollback()
+                    messagebox.showerror("Error", f"Update failed:\n{e}")
+
+            #update button
+            tk.Button(form_frame, text="Update", bg="#D1E7DD", font=("Arial", 11, "bold"),
+                    command=submit_update).grid(row=len(fields), column=0, columnspan=2, pady=10)
+
+
+
+
+    def UpdateMember(content_frame, student_num): 
+        #clear UI
+        for widget in content_frame.winfo_children():
+            widget.destroy()
+
+        #fetch member details
+        try:
+            cursor.execute("SELECT * FROM MEMBER WHERE student_num = %s", (student_num,))
+            member = cursor.fetchone()
+        except Exception as e:
+            messagebox.showerror("Database Error", f"Could not retrieve member: {e}")
+            return
 
         if member is None:
             messagebox.showerror("Not Found", "Your member record was not found.")
             return
 
-        # show editable form
-        labels = [
-            "Username", "Password", "First Name",
-            "Middle Name", "Last Name", "Course", "Sex (M/F)"
+        # column layout
+        fields = [
+            ("Username", member[1]),
+            ("Password", member[2]),
+            ("First Name", member[3]),
+            ("Middle Name", member[4]),
+            ("Last Name", member[5]),
+            ("Course", member[6]),
+            ("Sex (M/F)", member[7])
         ]
+
         entries = {}
 
-        row = 0
-        for label in labels:
-            tk.Label(content_frame, text=label).grid(row=row, column=0, pady=2)
-            entry = tk.Entry(content_frame, show="*" if "Password" in label else None)
-            entry.insert(0, member[row + 1])  # offset by 1 because member[0] is student_num
-            entry.grid(row=row, column=1, pady=2)
-            entries[label] = entry
-            row += 1
+        #draw labels and input fields
+        for i, (label_text, value) in enumerate(fields):
+            tk.Label(content_frame, text=label_text, font=("Arial", 11)).grid(row=i, column=0, sticky="e", padx=10, pady=5)
+            entry = tk.Entry(content_frame, show="*" if "Password" in label_text else None, font=("Arial", 11), width=30)
+            entry.insert(0, value if value is not None else "") #in case null value
+            entry.grid(row=i, column=1, padx=10, pady=5)
+            entries[label_text] = entry
 
-        # function to save updated data
+        #update function
         def submit_update():
-            data = {}
-            for key in entries:
-                data[key] = entries[key].get().strip()
+            values = {label: entry.get().strip() for label, entry in entries.items()}
 
-            sex = data["Sex (M/F)"].upper()
+            sex = values["Sex (M/F)"].upper()
             if sex not in ["M", "F"]:
-                messagebox.showwarning("Input Error", "Sex must be M or F.")
+                messagebox.showwarning("Input Error", "Sex must be 'M' or 'F'.")
                 return
 
             try:
@@ -992,8 +1298,9 @@ def UI():
                     SET member_username=%s, member_password=%s, fname=%s, mname=%s, lname=%s, course=%s, sex=%s
                     WHERE student_num=%s
                 """, (
-                    data["Username"], data["Password"], data["First Name"], data["Middle Name"],
-                    data["Last Name"], data["Course"], sex, student_num
+                    values["Username"], values["Password"], values["First Name"],
+                    values["Middle Name"], values["Last Name"], values["Course"],
+                    sex, student_num
                 ))
                 conn.commit()
                 messagebox.showinfo("Success", "Your information was updated successfully.")
@@ -1001,21 +1308,17 @@ def UI():
                 messagebox.showerror("Error", f"Update failed: {e}")
                 conn.rollback()
 
-        tk.Button(content_frame, text="Update", command=submit_update).grid(row=row, column=0, columnspan=2, pady=10)
-    #to view all fees of current user
-    def ViewMyFees(content_frame, student_num):
-        pass
-    #to view all roles of current user
-    def ViewMyRoles(content_frame, student_num):
-        pass
+        #update button
+        tk.Button(content_frame, text="Update", font=("Arial", 11, "bold"), bg="#D1E7DD", fg="black",
+                command=submit_update).grid(row=len(fields), column=0, columnspan=2, pady=20)
+
 
     def run_query(query, params=()):
         try:
             cursor.execute(query, params)
             rows = cursor.fetchall()
-            return rows  # Always return list (possibly empty)
+            return rows  
         except Exception as e:
-            # You could handle errors here or raise
             print(f"DB error: {e}")
             return []
 
@@ -1031,31 +1334,8 @@ def UI():
         text_area.insert(tk.END, text)
         text_area.config(state='disabled')
 
-    # def query1_select_org():
-    #     try:
-    #         cursor.execute("SELECT org_id FROM ORGANIZATION")
-    #         org_ids = [row[0] for row in cursor.fetchall()]
-    #     except Exception as e:
-    #         messagebox.showerror("Error", f"Failed to load org IDs: {e}")
-    #         return
-
-    #     if not org_ids:
-    #         messagebox.showinfo("Info", "No organizations found.")
-    #         return
-
-    #     indicator = tk.Toplevel(root)
-    #     indicator.title("Select Organization")
-
-    #     tk.Label(indicator, text="Select Organization ID:").pack(pady=10)
-
-    #     for oid in org_ids:
-    #         btn = tk.Button(indicator, text=str(oid), command=lambda oid=oid: run_query1(oid, indicator))
-    #         btn.pack(pady=2)
-
-
 
     def run_query1(content_frame, org_id, cursor):
-        
         for widget in content_frame.winfo_children():
             widget.destroy()
 
@@ -1073,96 +1353,24 @@ def UI():
             return
 
         if not rows:
-            messagebox.showinfo("query", "No data found.")
+            messagebox.showinfo("Query", "No data found.")
             return
 
-        header = f"{'Stud No.'} | {'Name'} | {'Role'} | {'Status'} | {'Sex'} | {'Course'} | {'Year'} | {'Committee'}\n"
+        
+        header = f"{'Stud No.':<12} | {'Name':<25} | {'Role':<25} | {'Status':<10} | {'Sex':<5} | {'Course':<30} | {'Year':<9} | {'Committee':<15}\n"
         separator = "-" * len(header) + "\n"
         display = header + separator
 
         for r in rows:
-            name = f"{r[1]} {r[2]}"
-            display += f"{r[0]} | {name} | {r[3]} | {r[4]} | {r[5]} | {r[6]} | {r[7]} | {r[8]}\n"
+            name = f"{r[1]} {r[2]}".strip()
+            display += f"{str(r[0]):<12} | {name:<25} | {str(r[3]):<25} | {str(r[4]):<10} | {str(r[5]):<5} | {str(r[6]):<30} | {str(r[7]):<6} | {str(r[8]):<15}\n"
 
-        
-        text_widget = scrolledtext.ScrolledText(content_frame, width=100, height=30, wrap='none')
+        text_widget = scrolledtext.ScrolledText(content_frame, width=110, height=30, wrap='none')
         text_widget.insert('1.0', display)
         text_widget.configure(state='disabled', font=('Courier New', 10))
         text_widget.pack(fill='both', expand=True)
 
-
-
-
-
-    # def select_from_list(title, prompt, options, callback):
-    #     """
-    #     Popup window with buttons for each option.
-    #     When user clicks a button, calls callback(selected_option).
-    #     """
-    #     win = tk.Toplevel(root)
-    #     win.title(title)
-    #     tk.Label(win, text=prompt).pack(pady=10)
-        
-    #     for opt in options:
-    #         btn = tk.Button(win, text=str(opt), width=30,
-    #                         command=lambda opt=opt: (callback(opt), win.destroy()))
-    #         btn.pack(pady=2)
-            
-    # def get_org_ids(callback):
-    #     try:
-    #         cursor.execute("SELECT org_id FROM ORGANIZATION")
-    #         org_ids = [row[0] for row in cursor.fetchall()]
-    #     except Exception as e:
-    #         messagebox.showerror("Error", f"Failed to load org IDs: {e}")
-    #         return
-    #     if not org_ids:
-    #         messagebox.showinfo("Info", "No organizations found.")
-    #         return
-    #     select_from_list("Select Organization", "Choose Organization ID:", org_ids, callback)
-        
-    # def show_academic_years(content_frame, org_id, on_year_selected):
-    #     """
-    #     Displays academic years as buttons inside content_frame.
-    #     When a year button is clicked, calls on_year_selected(year).
-    #     """
-        
-    #     for widget in content_frame.winfo_children():
-    #         widget.destroy()
-
-    #     try:
-    #         cursor.execute("SELECT DISTINCT academic_year FROM SERVES WHERE org_id = %s ORDER BY academic_year DESC", (org_id,))
-    #         years = [row[0] for row in cursor.fetchall()]
-    #     except Exception as e:
-    #         messagebox.showerror("Error", f"Failed to load academic years:\n{e}")
-    #         return
-
-    #     if not years:
-    #         messagebox.showinfo("Info", "No academic years found.")
-    #         return
-
-    #     for year in years:
-    #         btn = tk.Button(content_frame, text=str(year), width=15,
-    #                         command=lambda y=year: on_year_selected(y))
-    #         btn.pack(pady=5)
-
-    # def show_academic_semesters(content_frame, selected_year, on_semester_selected):
-    #     """
-    #     Displays academic semesters as buttons inside content_frame.
-    #     When a semester button is clicked, calls on_semester_selected(semester).
-    #     """
-        
-    #     for widget in content_frame.winfo_children():
-    #         widget.destroy()
-
-    #     semesters = ['1st', '2nd', 'Midyear']
-
-    #     for sem in semesters:
-    #         btn = tk.Button(content_frame, text=sem, width=15,
-    #                         command=lambda s=sem: on_semester_selected(s))
-    #         btn.pack(pady=5)
-
     def query2(content_frame, org_id):
-        
 
         for widget in content_frame.winfo_children():
             widget.destroy()
@@ -1183,7 +1391,7 @@ def UI():
 
             
 
-            header = f"{'Student Num'} | {'First Name'} | {'Last Name'} | {'Role'} | {'Year'} | {'Semester'}\n"
+            header = f"{'Student Number':<15} | {'First Name':<15} | {'Last Name':<15} | {'Role':<20} | {'Year':<9} | {'Semester':<10}\n"
             separator = "-" * len(header) + "\n"
             display = header + separator
 
@@ -1191,7 +1399,7 @@ def UI():
                 if not isinstance(r, (list, tuple)) or len(r) < 6:
                     print("Skipping invalid row:", r)
                     continue
-                display += f"{r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]}\n"
+                display += f"{r[0]:<15} | {r[1]:<15} | {r[2]:<15} | {r[3]:<20} | {r[4]:<6} | {r[5]:<10}\n"
 
             text_widget = tk.Text(results_frame, wrap='none', height=20, width=80)
             text_widget.insert('1.0', display)
@@ -1256,71 +1464,45 @@ def UI():
             btn.pack(side='left', padx=5)
 
 
-
-    # 3. View a member’s unpaid fees for all their orgs
-    def query3(content_frame, org_id):
-        
-        
+    #View a member’s unpaid membership fees or dues for all their organizations (Member's POV).
+    def query3(content_frame, student_num):
         for widget in content_frame.winfo_children():
             widget.destroy()
 
         try:
-            cursor.execute("SELECT DISTINCT student_num FROM SERVES WHERE org_id = %s ORDER BY student_num", (org_id,))
-            students = [row[0] for row in cursor.fetchall()]
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to load students:\n{e}")
-            return
-
-        if not students:
-            messagebox.showinfo("Info", "No members found.")
-            return
-
-        def display_result(rows):
-            # Clear previous results
-            for widget in content_frame.winfo_children():
-                if isinstance(widget, tk.Text) or isinstance(widget, tk.Label) and widget.cget("text").startswith("Org ID"):
-                    widget.destroy()
-
-            if not rows:
-                tk.Label(content_frame, text="No unpaid fees found.", fg="red").pack(pady=5)
-                return
-
-            header = f"{'Org ID'} | {'Academic Year'} | {'Semester'} | {'Amount'} | {'Deadline'}\n"
-            separator = "-" * len(header) + "\n"
-            display = header + separator
-
-            for r in rows:
-                org_id_val = str(r[0]) 
-                year = r[1] 
-                sem = r[2] 
-                amount = f"{r[3]}" 
-                # https://www.programiz.com/python-programming/datetime/strftime
-                deadline = r[4].strftime("%Y-%m-%d") 
-                display += f"{org_id_val} | {year} | {sem} | {amount} | {deadline}\n"
-
-            text_widget = tk.Text(content_frame, wrap='none', height=10, width=70)
-            text_widget.insert('1.0', display)
-            text_widget.configure(state='disabled', font=('Courier New', 10))
-            text_widget.pack(pady=10)
-
-        def on_student_click(student_num):
             query = """
             SELECT f.org_id, s.academic_year, s.academic_sem, f.amount, f.payment_deadline
             FROM FEE f
             JOIN SERVES s ON f.student_num = s.student_num AND f.org_id = s.org_id
             WHERE f.student_num = %s AND f.date_paid IS NULL
             """
-            rows = run_query(query, (student_num,))
-            if not rows:
-                messagebox.showinfo("Result", f"No unpaid fees for {student_num}.")
-                return
-            display_result(rows)
+            cursor.execute(query, (student_num,))
+            rows = cursor.fetchall()
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to load unpaid fees:\n{e}")
+            return
 
-        tk.Label(content_frame, text="Select a student:", font=("Arial", 14)).pack(pady=10)
+        if not rows:
+            messagebox.showinfo("Info", "No unpaid fees found.")
+            return
 
-        for stud in students:
-            btn = tk.Button(content_frame, text=stud, width=20, command=lambda s=stud: on_student_click(s))
-            btn.pack(pady=2)
+        header = f"{'Org ID':<8} | {'Academic Year':<14} | {'Semester':<10} | {'Amount':<8} | {'Deadline':<12}\n"
+        separator = "-" * len(header) + "\n"
+        display = header + separator
+
+        for r in rows:
+            org_id_val = str(r[0])
+            year = str(r[1])
+            sem = str(r[2])
+            amount = f"{r[3]}"
+            deadline = r[4].strftime("%Y-%m-%d") if r[4] else "N/A"
+            display += f"{org_id_val:<8} | {year:<14} | {sem:<10} | {amount:<8} | {deadline:<12}\n"
+
+        text_widget = tk.Text(content_frame, wrap='none', height=15, width=80)
+        text_widget.insert('1.0', display)
+        text_widget.configure(state='disabled', font=('Courier New', 10))
+        text_widget.pack(pady=10, fill='both', expand=True)
+
 
 
 
@@ -1333,9 +1515,8 @@ def UI():
         results_frame.pack(fill='both', expand=True, pady=10)
 
         # ito lang ung nilagay kong execs
-        executive_roles = ['President', 'Vice President', 'Secretary']
-        placeholders = '%s, %s, %s' 
-
+        executive_roles = ['President', 'Vice President', 'Secretary', 'Auditor', 'PRO']
+        placeholders = '%s, %s, %s, %s, %s' 
 
         try:
             query = f"""
@@ -1357,12 +1538,12 @@ def UI():
             return
 
         
-        header = f"{'Student Num'} | {'First Name'} | {'Last Name'} | {'Role'}\n"
+        header = f"{'Student Number':<15} | {'First Name':<15} | {'Last Name':<15} | {'Role':<20}\n"
         separator = "-" * len(header) + "\n"
         display = header + separator
 
         for r in rows:
-            display += f"{r[0]} | {r[1]} | {r[2]} | {r[3]}\n"
+            display += f"{r[0]:<15} | {r[1]:<15} | {r[2]:<15} | {r[3]:<20}\n"
 
         text_widget = tk.Text(results_frame, wrap='none', height=15, width=70)
         text_widget.insert('1.0', display)
@@ -1406,12 +1587,12 @@ def UI():
                 tk.Label(results_frame, text="No records found.", fg="red").pack()
                 return
 
-            header = f"{'Student Num'} | {'First Name'} | {'Last Name'} | {'Academic Year'}\n"
+            header = f"{'Student Number': <15} | {'First Name':<15} | {'Last Name':<15} | {'Academic Year':<12}\n"
             separator = "-" * len(header) + "\n"
             display = header + separator
 
             for r in rows:
-                display += f"{r[0]} | {r[1]} | {r[2]} | {r[3]}\n"
+                display += f"{r[0]:<15} | {r[1]:<15} | {r[2]:<15} | {r[3]:<12}\n"
 
             text_widget = tk.Text(results_frame, wrap='none', height=15, width=70)
             text_widget.insert('1.0', display)
@@ -1477,12 +1658,12 @@ def UI():
             display_result("No late payments found for this organization in the specified semester and academic year.")
             return
 
-        header = "Student Num | First Name | Last Name | Fee ID | Description | Amount | Date Paid | Payment Deadline\n"
+        header = "Student Number | First Name | Last Name | Fee ID | Description | Amount | Date Paid | Payment Deadline\n"
         separator = "-" * len(header) + "\n"
         display_text = header + separator
 
         for row in rows:
-            # Format each column as string, handle None safely
+            # format each column as string, handle None safely
             line = " | ".join(str(x) if x is not None else "" for x in row)
             display_text += line + "\n"
 
@@ -1497,6 +1678,7 @@ def UI():
         for widget in content_frame.winfo_children():
             widget.destroy()
 
+        #get how many sems to include in computation
         tk.Label(content_frame, text="Enter number of semesters to include:", font=("Arial", 12)).pack(pady=5)
 
         entry_n = tk.Entry(content_frame, width=10)
@@ -1506,7 +1688,6 @@ def UI():
         result_frame.pack(fill='both', expand=True, pady=10)
 
         def display_result(text):
-            
             for widget in result_frame.winfo_children():
                 widget.destroy()
 
@@ -1524,62 +1705,78 @@ def UI():
             n = int(n_str)
 
             count_query = f"""
-            WITH recent_semesters AS (
-                SELECT DISTINCT academic_year, academic_sem
-                FROM SERVES
-                WHERE org_id = %s
-                ORDER BY academic_year DESC, academic_sem DESC
-                LIMIT {n}
-            )
-            SELECT s.status, COUNT(DISTINCT s.student_num) AS member_count
-            FROM SERVES s
-            JOIN recent_semesters rs ON s.academic_year = rs.academic_year AND s.academic_sem = rs.academic_sem
-            WHERE s.org_id = %s
-            GROUP BY s.status
+                WITH recent_semesters AS (
+                    SELECT DISTINCT academic_year, academic_sem
+                    FROM SERVES
+                    WHERE org_id = %s
+                    ORDER BY academic_year DESC, academic_sem DESC
+                    LIMIT {n}
+                )
+                SELECT s.status, COUNT(DISTINCT s.student_num) AS member_count
+                FROM SERVES s
+                JOIN recent_semesters rs ON s.academic_year = rs.academic_year AND s.academic_sem = rs.academic_sem
+                WHERE s.org_id = %s
+                GROUP BY s.status
             """
 
             active_query = f"""
-            WITH recent_semesters AS (
-                SELECT DISTINCT academic_year, academic_sem
-                FROM SERVES
-                WHERE org_id = %s
-                ORDER BY academic_year DESC, academic_sem DESC
-                LIMIT {n}
-            )
-            SELECT DISTINCT s.student_num
-            FROM SERVES s
-            JOIN recent_semesters rs ON s.academic_year = rs.academic_year AND s.academic_sem = rs.academic_sem
-            WHERE s.org_id = %s AND s.status = 'active'
-            ORDER BY s.student_num
+                WITH recent_semesters AS (
+                    SELECT DISTINCT academic_year, academic_sem
+                    FROM SERVES
+                    WHERE org_id = %s
+                    ORDER BY academic_year DESC, academic_sem DESC
+                    LIMIT {n}
+                )
+                SELECT DISTINCT s.student_num
+                FROM SERVES s
+                JOIN recent_semesters rs ON s.academic_year = rs.academic_year AND s.academic_sem = rs.academic_sem
+                WHERE s.org_id = %s AND s.status = 'active'
+                ORDER BY s.student_num
             """
 
             try:
-                # get the values found to be compared later
                 counts = run_query(count_query, (org_id, org_id))
                 active_members = run_query(active_query, (org_id, org_id))
 
-                # here ung mga available members (active)
-                display_text = counts + "\n\nActive Members:\n"
+                status_counts = {}
+                total_members = 0
 
-                #handler if wala
-                if "No results found." in active_members or "Error:" in active_members:
-                    display_text += "None"
-                else:
-                    lines = active_members.strip().split('\n') #if meron
-                    
+                #parse count outputs
+                for row in counts:
+                    status = row[0].lower()
+                    count = int(row[1])
+                    status_counts[status] = count
+                    total_members += count
 
-                    for line in lines[2:]:
-                        if line.strip():
-                            student_num = line.split('\t')[0]
-                            display_text += f"- {student_num}\n"
+                active_count = status_counts.get('active', 0)
+                inactive_count = status_counts.get('inactive', 0)
+
+                #calculate percentage
+                active_pct = (active_count / total_members) * 100 if total_members > 0 else 0
+                inactive_pct = (inactive_count / total_members) * 100 if total_members > 0 else 0
+
+                display_text = f"{'Status':<10} | {'Count':<6} | {'Percentage':<10}\n"
+                display_text += "-" * 35 + "\n"
+                display_text += f"{'Active':<10} | {active_count:<6} | {active_pct:.2f}%\n"
+                display_text += f"{'Inactive':<10} | {inactive_count:<6} | {inactive_pct:.2f}%\n\n"
+
+                # display_text += "Active Members:\n"
+
+                # if not active_members:
+                #     display_text += "None"
+                # else:
+                #     for row in active_members:
+                #         student_num = row[0]
+                #         display_text += f"- {student_num}\n"
 
                 display_result(display_text)
 
             except Exception as e:
                 display_result(f"An error occurred:\n{e}")
 
-        
+
         entry_n.bind('<Return>', on_enter)
+
 
     def query8(content_frame, org_id):
         for widget in content_frame.winfo_children():
@@ -1628,12 +1825,18 @@ def UI():
                 if not rows:
                     display_result("No alumni found as of the given date.")
                     return
-                lines = ["Student Number | First Name | Last Name | Academic Year | Semester"]
+
+                header = f"{'Student Number':<15} | {'First Name':<15} | {'Last Name':<15} | {'Academic Year':<15} | {'Semester':<10}"
+                separator = "-" * len(header)
+                display = header + "\n" + separator + "\n"
+
                 for r in rows:
-                    lines.append(" | ".join(str(x) for x in r))
-                display_result("\n".join(lines))
+                    display += f"{r[0]:<15} | {r[1]:<15} | {r[2]:<15} | {r[3]:<15} | {r[4]:<10}\n"
+
+                display_result(display)
             except Exception as e:
                 display_result(f"Error fetching alumni data:\n{e}")
+
 
         tk.Button(input_frame, text="Submit", command=on_submit).pack(pady=5)
 
@@ -1674,11 +1877,14 @@ def UI():
                 result = cursor.fetchone()
                 if result:
                     unpaid, paid = result
-                    display_result(f"Total Unpaid: {unpaid:.2f if unpaid else 0.0}\nTotal Paid: {paid:.2f if paid else 0.0}")
+                    unpaid = unpaid if unpaid is not None else 0.0
+                    paid = paid if paid is not None else 0.0
+                    display_result(f"Total Unpaid: {unpaid:.2f}\nTotal Paid: {paid:.2f}")
                 else:
                     display_result("No data found.")
             except Exception as e:
                 display_result(f"Error fetching fee totals:\n{e}")
+
 
         tk.Button(input_frame, text="Submit", command=on_submit).pack(pady=5)
 
@@ -1764,9 +1970,15 @@ def UI():
                     display_result("No unpaid fees found for this semester.")
                     return
 
-                labels = ["Student Num", "First Name", "Last Name", "Total Debt"]
-                result = " | ".join(labels) + "\n" + " | ".join(str(x) for x in top_debtor)
-                display_result(result)
+                labels = ["Student Number", "First Name", "Last Name", "Total Debt"]
+                header = f"{labels[0]:<15} | {labels[1]:<15} | {labels[2]:<15} | {labels[3]:<12}\n"
+                separator = "-" * len(header) + "\n"
+                display = header + separator
+
+                display += f"{top_debtor[0]:<15} | {top_debtor[1]:<15} | {top_debtor[2]:<15} | {top_debtor[3]:<12}\n"
+
+                display_result(display)
+
             except Exception as e:
                 display_result(f"Error fetching debt info:\n{e}")
 
@@ -1775,13 +1987,6 @@ def UI():
             btn = tk.Button(year_buttons_frame, text=year, width=10,
                             command=lambda y=year: on_year_selected(y))
             btn.pack(side='left', padx=3)
-
-
-
-    #=================TO DO=====================
-    #create function for exec members for viewing only
-    #all the querys generated (as asked in the specs) should have a button
-   
         
 
 
