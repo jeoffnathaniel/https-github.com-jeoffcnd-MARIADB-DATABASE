@@ -2482,3 +2482,10 @@ def UI():
 
 if __name__ == "__main__":
     UI()
+
+
+
+# https://docs.python.org/3/library/tkinter.ttk.html
+# https://docs.python.org/3/library/tkinter.ttk.html
+# https://www.pythontutorial.net/tkinter/tkinter-frame/
+# https://www.pythontutorial.net/tkinter/tkinter-treeview/
