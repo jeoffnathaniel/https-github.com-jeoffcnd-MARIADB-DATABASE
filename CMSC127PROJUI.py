@@ -470,7 +470,7 @@ def UI():
         add_sidebar_button("Members by role", startquery5, content, org_id)
         add_sidebar_button("Late payments by members in semester/year", startquery6, content, org_id)
         add_sidebar_button("wala Active vs inactive member in last given semester", startquery7, content, org_id)
-        add_sidebar_button("wala Organizations a member serves in with roles", startquery8, content, org_id)
+        add_sidebar_button("Organizations a member serves in with roles", startquery8, content, org_id)
         add_sidebar_button("Fee payment history for a member in organization", startquery9, content, org_id)
         add_sidebar_button("Members in the organization for a specific year/semester", startquery10, content, org_id)
 
